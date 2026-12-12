@@ -14,7 +14,7 @@
 <div align="center">
   <img src="assets/h-activity.svg" width="100%" alt="GitHub activity">
   <img src="assets/activity.svg" width="100%" alt="Contribution totals, streaks and monthly contribution bar chart">
-  <img src="assets/graph.svg" width="100%" alt="Contribution graph for the past year">
+  <img src="assets/graph.svg" width="100%" alt="Animated line graph of daily GitHub contributions over the past 90 days">
 </div>
 
 <div align="center">
@@ -43,4 +43,8 @@
   <img src="assets/h-recent.svg" width="100%" alt="Recent repositories excluding projects featured above">
   <img src="assets/recent.svg" width="100%" alt="Most recently updated repositories">
   <img src="assets/footer.svg" width="100%" alt="">
+</div>
+
+<div align="center">
+  <img src="https://komarev.com/ghpvc/?username=khushichandak04&label=visitors&color=FF007F&style=flat" alt="Profile visitors">
 </div>

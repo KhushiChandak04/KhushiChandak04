@@ -2,9 +2,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="330" viewBox="0 0 900 330" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
 <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF69B4"/><stop offset="1" stop-color="#E0218A"/></linearGradient></defs>
 <style>
-@keyframes badge-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-.badge-motion { transform-box: fill-box; transform-origin: center; animation: badge-float 2.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .badge-motion { animation: none; } }
+@keyframes star-clockwise { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.badge-star { transform-box: fill-box; transform-origin: center; animation: star-clockwise 9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .badge-star { animation: none; } }
 </style>
 <rect width="900" height="330" rx="24" fill="url(#bg)"/>
 <rect x="10" y="10" width="880" height="310" rx="18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 7"/>
@@ -13,9 +13,9 @@
 <text x="46" y="176" font-size="15" fill="#fff" opacity=".92">Computer Engineering Student | AI/ML</text>
 <text x="46" y="276" font-size="12" fill="#fff" opacity=".9">Full-stack | Web3</text>
 <text x="46" y="300" font-size="12" fill="#fff" opacity=".9">Open to software engineering roles</text>
-<g transform="translate(262 238)"><g class="badge-motion"><polygon points="50.0,0.0 38.8,16.1 35.4,35.4 16.1,38.8 0.0,50.0 -16.1,38.8 -35.4,35.4 -38.8,16.1 -50.0,0.0 -38.8,-16.1 -35.4,-35.4 -16.1,-38.8 -0.0,-50.0 16.1,-38.8 35.4,-35.4 38.8,-16.1" fill="#fff" stroke="#FFC1E3" stroke-width="2"/>
+<g transform="translate(262 238)"><polygon class="badge-star" points="50.0,0.0 38.8,16.1 35.4,35.4 16.1,38.8 0.0,50.0 -16.1,38.8 -35.4,35.4 -38.8,16.1 -50.0,0.0 -38.8,-16.1 -35.4,-35.4 -16.1,-38.8 -0.0,-50.0 16.1,-38.8 35.4,-35.4 38.8,-16.1" fill="#fff" stroke="#FFC1E3" stroke-width="2"/>
 <text y="-7" text-anchor="middle" font-size="9" font-weight="700" fill="#E0218A">OPEN TO</text>
-<text y="9" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E0218A">SOFTWARE + AI/ML</text></g></g>
+<text y="9" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E0218A">SOFTWARE + AI/ML</text></g>
 <rect x="330" y="24" width="546" height="282" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
 <text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#E0218A">CORE TECHNOLOGIES</text>
 <rect x="354" y="76" width="164" height="28" rx="14.0" fill="#E0218A"/><text x="436.0" y="94.7" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Jupyter Notebook</text><rect x="526" y="76" width="80" height="28" rx="14.0" fill="#FF4FA3"/><text x="566.0" y="94.7" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Python</text><rect x="614" y="76" width="63" height="28" rx="14.0" fill="#C2185B"/><text x="645.5" y="94.7" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">HTML</text><rect x="685" y="76" width="114" height="28" rx="14.0" fill="#FF69B4"/><text x="742.0" y="94.7" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">JavaScript</text><rect x="354" y="112" width="114" height="28" rx="14.0" fill="#E0218A"/><text x="411.0" y="130.7" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">TypeScript</text><rect x="476" y="112" width="55" height="28" rx="14.0" fill="#FF4FA3"/><text x="503.5" y="130.7" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">CSS</text>

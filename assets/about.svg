@@ -2,5 +2,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="100" viewBox="0 0 900 100" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
 <defs></defs>
 <rect x="1" y="1" width="898" height="98" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
-<text x="450" y="58" text-anchor="middle" font-size="19" font-style="italic" font-weight="700" fill="#E0218A">&quot;I build systems that think, react, and occasionally behave better than humans.&quot;</text>
+<style>@keyframes quote-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.quote-line{animation:quote-rise .9s cubic-bezier(.2,.8,.2,1) both}@media(prefers-reduced-motion:reduce){.quote-line{animation:none}}</style><text class="quote-line" x="450" y="58" text-anchor="middle" font-size="19" font-style="italic" font-weight="700" fill="#E0218A">&quot;I build systems that think, react, and occasionally behave better than humans.&quot;</text>
 </svg>

@@ -384,7 +384,12 @@ def build_tiles():
 
 def build_about():
     a = CFG["about"]
-    inner = f'<text x="450" y="58" text-anchor="middle" font-size="19" font-style="italic" font-weight="700" fill="#{PINK}">&quot;{esc(a["tagline"])}&quot;</text>'
+    inner = (
+        '<style>@keyframes quote-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}'
+        '.quote-line{animation:quote-rise .9s cubic-bezier(.2,.8,.2,1) both}'
+        '@media(prefers-reduced-motion:reduce){.quote-line{animation:none}}</style>'
+        f'<text class="quote-line" x="450" y="58" text-anchor="middle" font-size="19" font-style="italic" font-weight="700" fill="#{PINK}">&quot;{esc(a["tagline"])}&quot;</text>'
+    )
     write("about.svg", plain_card(900, 100, inner))
 
 
@@ -425,9 +430,9 @@ def build_box(d):
         for i in range(16)
     )
     body = f"""<style>
-@keyframes badge-float {{ 0%, 100% {{ transform: translateY(0); }} 50% {{ transform: translateY(-5px); }} }}
-.badge-motion {{ transform-box: fill-box; transform-origin: center; animation: badge-float 2.8s ease-in-out infinite; }}
-@media (prefers-reduced-motion: reduce) {{ .badge-motion {{ animation: none; }} }}
+@keyframes star-clockwise {{ from {{ transform: rotate(0deg); }} to {{ transform: rotate(360deg); }} }}
+.badge-star {{ transform-box: fill-box; transform-origin: center; animation: star-clockwise 9s linear infinite; }}
+@media (prefers-reduced-motion: reduce) {{ .badge-star {{ animation: none; }} }}
 </style>
 <rect width="900" height="330" rx="24" fill="url(#bg)"/>
 <rect x="10" y="10" width="880" height="310" rx="18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 7"/>
@@ -436,9 +441,9 @@ def build_box(d):
 <text x="46" y="176" font-size="15" fill="#fff" opacity=".92">Computer Engineering Student | AI/ML</text>
 <text x="46" y="276" font-size="12" fill="#fff" opacity=".9">Full-stack | Web3</text>
 <text x="46" y="300" font-size="12" fill="#fff" opacity=".9">Open to software engineering roles</text>
-<g transform="translate(262 238)"><g class="badge-motion"><polygon points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"/>
+<g transform="translate(262 238)"><polygon class="badge-star" points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"/>
 <text y="-7" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">OPEN TO</text>
-<text y="9" text-anchor="middle" font-size="8.5" font-weight="700" fill="#{PINK}">SOFTWARE + AI/ML</text></g></g>
+<text y="9" text-anchor="middle" font-size="8.5" font-weight="700" fill="#{PINK}">SOFTWARE + AI/ML</text></g>
 <rect x="330" y="24" width="546" height="282" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>
 <text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">CORE TECHNOLOGIES</text>
 {pills}
@@ -556,42 +561,58 @@ def build_activity(d):
     write("activity.svg", plain_card(900, 234, top + "\n" + bars))
 
 
-LEVELS = ["FFE0F0", "FFC1E3", "FF9ACF", "FF4FA3", "E0218A"]
-
-
 def build_graph(d):
-    cal = d.get("calendar") or []
-    weeks, week = [], []
-    for day, count, weekday in sorted(cal):
-        if weekday == 0 and week:
-            weeks.append(week)
-            week = []
-        week.append((day, count, weekday))
-    if week:
-        weeks.append(week)
-    n = max(len(weeks), 1)
-    step = min(16.0, (900 - 34 - 12) / n)
-    cell = step - 3
-    peak = max([c for w in weeks for _, c, _ in w] + [1])
-    cells, labels, last_month = "", "", ""
-    for wi, w in enumerate(weeks):
-        x = 34 + wi * step
-        month = w[0][0][:7]
-        if month != last_month:
-            labels += f'<text x="{x:.1f}" y="32" font-size="11" fill="#{MID}">{datetime.strptime(month + "-01", "%Y-%m-%d").strftime("%b")}</text>'
-            last_month = month
-        for day, count, weekday in w:
-            lvl = 0 if count == 0 else min(4, max(1, math.ceil(4 * count / peak)))
-            cells += (f'<rect class="c" x="{x:.1f}" y="{42 + weekday * step:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="3" '
-                      f'fill="#{LEVELS[lvl]}" style="animation-delay:{wi * 0.035:.2f}s"><title>{esc(day)}: {count}</title></rect>')
-    if not cal:
-        cells = f'<text x="450" y="100" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
-    days = "".join(f'<text x="6" y="{42 + i * step + cell - 2:.1f}" font-size="9" fill="#{MID}">{nm}</text>' for i, nm in ((1, "Mon"), (3, "Wed"), (5, "Fri")))
-    legend = "".join(f'<rect x="{738 + i * 18}" y="166" width="13" height="13" rx="3" fill="#{c}"/>' for i, c in enumerate(LEVELS))
-    style = "<style>.c{transform-box:fill-box;transform-origin:center;animation:pop .45s ease-out backwards}@keyframes pop{from{opacity:0;transform:scale(.4)}}</style>"
-    inner = (f'{style}{labels}{days}{cells}<text x="700" y="177" text-anchor="end" font-size="11" fill="#{MID}">Less</text>{legend}'
-             f'<text x="836" y="177" font-size="11" fill="#{MID}">More</text>')
-    write("graph.svg", plain_card(900, 196, inner))
+    cal = sorted((day, max(0, int(count))) for day, count, _ in (d.get("calendar") or []))[-90:]
+    left, right, top, bottom = 62, 872, 54, 236
+    width, height = right - left, bottom - top
+    peak = max([count for _, count in cal] + [1])
+    points = [
+        (left + i * width / max(len(cal) - 1, 1), bottom - count * height / peak)
+        for i, (_, count) in enumerate(cal)
+    ]
+
+    grid = ""
+    for i in range(5):
+        y = top + height * i / 4
+        value = round(peak * (4 - i) / 4)
+        grid += (
+            f'<line x1="{left}" y1="{y:.1f}" x2="{right}" y2="{y:.1f}" stroke="#{SOFT}" stroke-dasharray="3 7"/>'
+            f'<text x="52" y="{y + 4:.1f}" text-anchor="end" font-size="10" fill="#{MID}">{value:,}</text>'
+        )
+
+    if points:
+        line = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in points)
+        area = f"{line} L {points[-1][0]:.1f} {bottom} L {points[0][0]:.1f} {bottom} Z"
+        line_svg = (
+            f'<path class="trend-area" d="{area}" fill="url(#trend-fill)"/>'
+            f'<path class="trend-line" pathLength="1000" d="{line}" fill="none" stroke="#{PINK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<circle class="trend-point" cx="{points[-1][0]:.1f}" cy="{points[-1][1]:.1f}" r="5" fill="#{PINK}" stroke="#fff" stroke-width="2"/>'
+        )
+        ticks = sorted(set(round(i * (len(cal) - 1) / min(6, len(cal) - 1)) for i in range(min(7, len(cal))))) if len(cal) > 1 else [0]
+        x_labels = "".join(
+            f'<text x="{points[i][0]:.1f}" y="260" text-anchor="middle" font-size="10" fill="#{MID}">{datetime.strptime(cal[i][0], "%Y-%m-%d").strftime("%b")} {int(cal[i][0][8:10])}</text>'
+            for i in ticks
+        )
+    else:
+        line_svg = f'<text x="450" y="150" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
+        x_labels = ""
+
+    style = f"""<style>
+@keyframes draw-trend {{ to {{ stroke-dashoffset: 0; }} }}
+@keyframes reveal-trend {{ to {{ opacity: .22; }} }}
+@keyframes reveal-point {{ to {{ opacity: 1; }} }}
+.trend-line {{ stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: draw-trend 3.2s cubic-bezier(.3,.7,.2,1) .2s forwards; }}
+.trend-area {{ opacity: 0; animation: reveal-trend .7s ease-out 2.5s forwards; }}
+.trend-point {{ opacity: 0; animation: reveal-point .25s ease-out 3.2s forwards; }}
+@media (prefers-reduced-motion: reduce) {{ .trend-line, .trend-area, .trend-point {{ animation: none; stroke-dashoffset: 0; opacity: .22; }} }}
+</style>"""
+    inner = (
+        f'{style}<text x="28" y="32" font-size="18" font-weight="700" fill="#{PINK}">Daily contributions</text>'
+        f'<text x="872" y="32" text-anchor="end" font-size="11" fill="#{MID}">Past 90 days</text>'
+        f'{grid}{x_labels}{line_svg}'
+    )
+    defs = '<linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF69B4"/><stop offset="1" stop-color="#FFF0F8"/></linearGradient>'
+    write("graph.svg", plain_card(900, 282, inner, defs))
 
 
 def build_langs(d):
