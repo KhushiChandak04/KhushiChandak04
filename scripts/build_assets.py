@@ -35,8 +35,8 @@ OUT = os.environ.get("DIST_DIR", os.path.join(ROOT, "assets"))
 PINK, HOT, SOFT, BLUSH, DEEP, MID = "E0218A", "FF69B4", "FFC1E3", "FFF0F8", "8A1F5C", "B24C85"
 FONT = "'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif"
 SHADES = ["E0218A", "FF4FA3", "C2185B", "FF69B4", "FF9ACF", "FFB6DD"]
-BANNERS = {"toolbox": "Toolbox", "trophies": "Trophy shelf", "activity": "Activity", "wins": "Wins so far",
-           "projects": "Projects", "recent": "Fresh off the keyboard"}
+BANNERS = {"toolbox": "Technical Skills", "trophies": "Developer Metrics", "activity": "GitHub Activity",
+           "wins": "Awards & Recognition", "projects": "Selected Projects", "recent": "Recent Repositories"}
 REQUIRED = (["header.svg", "footer.svg", "about.svg", "box.svg", "toolbox.svg", "trophies.svg", "activity.svg", "graph.svg",
              "langs.svg", "wins.svg", "recent.svg", "spotify.svg"]
             + [f"h-{k}.svg" for k in BANNERS]
@@ -403,14 +403,14 @@ def build_box(d):
 <rect x="10" y="10" width="880" height="310" rx="18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 7"/>
 <text x="44" y="104" font-size="66" font-weight="700" fill="#fff" letter-spacing="2">KHUSHI</text>
 <text x="46" y="148" font-size="30" fill="#fff" letter-spacing="9">CHANDAK</text>
-<text x="46" y="184" font-size="15" fill="#fff" opacity=".92">Computer Engineer, Career Edition</text>
-<text x="46" y="272" font-size="12" fill="#fff" opacity=".9">Batteries not included.</text>
-<text x="46" y="290" font-size="12" fill="#fff" opacity=".9">Coffee required.</text>
+<text x="46" y="184" font-size="15" fill="#fff" opacity=".92">Computer Engineer | AI/ML</text>
+<text x="46" y="272" font-size="12" fill="#fff" opacity=".9">Full-stack development | Web3</text>
+<text x="46" y="290" font-size="12" fill="#fff" opacity=".9">Open to software engineering roles</text>
 <g transform="translate(262 246)"><polygon points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="24s" repeatCount="indefinite"/></polygon>
 <text y="-4" text-anchor="middle" font-size="11" font-weight="700" fill="#{PINK}">OPEN TO</text>
-<text y="11" text-anchor="middle" font-size="11" font-weight="700" fill="#{PINK}">SDE + AI/ML</text></g>
+<text y="11" text-anchor="middle" font-size="11" font-weight="700" fill="#{PINK}">SOFTWARE + AI/ML</text></g>
 <rect x="330" y="24" width="546" height="282" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>
-<text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">ACCESSORIES INCLUDED</text>
+<text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">CORE TECHNOLOGIES</text>
 {pills}
 <line x1="354" y1="176" x2="852" y2="176" stroke="#{SOFT}" stroke-width="2" stroke-dasharray="2 6"/>
 {sx}
@@ -445,7 +445,7 @@ TROPHIES = [
     ("Followers", "followers", [1, 10, 50, 200]), ("LeetCode solved", "leetcode", [50, 150, 300, 500]),
     ("Languages", "lang_count", [2, 4, 6, 8]), ("Hackathon podiums", "podiums", [1, 2, 4, 6]),
 ]
-TIERS = [("Warming up", "FFD6EC"), ("Blush", "FFB6DD"), ("Rose", "FF69B4"), ("Fuchsia", "E0218A"), ("Diamond", "C2185B")]
+TIERS = [("Getting Started", "FFD6EC"), ("Growing", "FFB6DD"), ("Established", "FF69B4"), ("Advanced", "E0218A"), ("Distinguished", "C2185B")]
 
 
 def cup(x, y, color):
