@@ -3,10 +3,12 @@
 <defs><clipPath id="c"><rect x="24" y="58" width="352" height="12" rx="6"/></clipPath></defs>
 <rect x="1" y="1" width="398" height="218" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
 <text x="24" y="38" font-size="18" font-weight="700" fill="#E0218A">Most used languages</text>
-<g clip-path="url(#c)"><rect x="24.0" y="58" width="125.7" height="12" fill="#E0218A"/><rect x="149.7" y="58" width="100.6" height="12" fill="#FF4FA3"/><rect x="250.3" y="58" width="75.4" height="12" fill="#C2185B"/><rect x="325.7" y="58" width="50.3" height="12" fill="#FF69B4"/></g>
-<circle cx="29" cy="99" r="5" fill="#E0218A"/><text x="42" y="104" font-size="13" fill="#8A1F5C">Python <tspan fill="#B24C85">35.7%</tspan></text>
-<circle cx="209" cy="99" r="5" fill="#FF4FA3"/><text x="222" y="104" font-size="13" fill="#8A1F5C">TypeScript <tspan fill="#B24C85">28.6%</tspan></text>
-<circle cx="29" cy="129" r="5" fill="#C2185B"/><text x="42" y="134" font-size="13" fill="#8A1F5C">JavaScript <tspan fill="#B24C85">21.4%</tspan></text>
-<circle cx="209" cy="129" r="5" fill="#FF69B4"/><text x="222" y="134" font-size="13" fill="#8A1F5C">Solidity <tspan fill="#B24C85">14.3%</tspan></text>
+<g clip-path="url(#c)"><rect x="24.0" y="58" width="300.9" height="12" fill="#E0218A"/><rect x="324.9" y="58" width="23.0" height="12" fill="#FF4FA3"/><rect x="347.9" y="58" width="10.4" height="12" fill="#C2185B"/><rect x="358.3" y="58" width="8.9" height="12" fill="#FF69B4"/><rect x="367.2" y="58" width="7.4" height="12" fill="#FF9ACF"/><rect x="374.6" y="58" width="1.4" height="12" fill="#FFB6DD"/></g>
+<circle cx="29" cy="99" r="5" fill="#E0218A"/><text x="42" y="104" font-size="13" fill="#8A1F5C">Jupyter Noteb… <tspan fill="#B24C85">85.5%</tspan></text>
+<circle cx="209" cy="99" r="5" fill="#FF4FA3"/><text x="222" y="104" font-size="13" fill="#8A1F5C">Python <tspan fill="#B24C85">6.5%</tspan></text>
+<circle cx="29" cy="129" r="5" fill="#C2185B"/><text x="42" y="134" font-size="13" fill="#8A1F5C">HTML <tspan fill="#B24C85">3.0%</tspan></text>
+<circle cx="209" cy="129" r="5" fill="#FF69B4"/><text x="222" y="134" font-size="13" fill="#8A1F5C">JavaScript <tspan fill="#B24C85">2.5%</tspan></text>
+<circle cx="29" cy="159" r="5" fill="#FF9ACF"/><text x="42" y="164" font-size="13" fill="#8A1F5C">TypeScript <tspan fill="#B24C85">2.1%</tspan></text>
+<circle cx="209" cy="159" r="5" fill="#FFB6DD"/><text x="222" y="164" font-size="13" fill="#8A1F5C">CSS <tspan fill="#B24C85">0.4%</tspan></text>
 
 </svg>
