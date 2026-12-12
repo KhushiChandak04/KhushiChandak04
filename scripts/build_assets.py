@@ -399,9 +399,12 @@ def build_box(d):
         _, p = pill(x, y, n, SHADES[i % 4], w)
         pills += p
         x += w + 8
+    commits = (d["commits"], "commits") if d.get("commits") else (
+        d["contributions_year"], "contributions, past year"
+    )
     stats = [
-        (d["commits"], "commits") if d.get("commits") else (d["contributions_year"], "contributions, past year"),
-        (d["repos"], "public repositories"),
+        commits,
+        (d["repos"], "public repos"),
         (d["stars"], "stars earned"),
     ]
     if d.get("forks") is not None:
@@ -411,29 +414,33 @@ def build_box(d):
     for i, (value, label) in enumerate(stats):
         row, col = divmod(i, 4)
         row_count = min(4, len(stats) - row * 4)
-        x = 354 + (498 - row_count * stat_step) / 2 + col * stat_step
+        center = 354 + (498 - row_count * stat_step) / 2 + (col + 0.5) * stat_step
         value_y, label_y = (207, 225) if row == 0 else (255, 273)
         sx += (
-            f'<text x="{x:.1f}" y="{value_y}" font-size="26" font-weight="700" fill="#{PINK}">{int(value):,}</text>'
-            f'<text x="{x:.1f}" y="{label_y}" font-size="10" fill="#{MID}">{esc(label)}</text>'
+            f'<text x="{center:.1f}" y="{value_y}" text-anchor="middle" font-size="26" font-weight="700" fill="#{PINK}">{int(value):,}</text>'
+            f'<text x="{center:.1f}" y="{label_y}" text-anchor="middle" font-size="10" fill="#{MID}">{esc(label)}</text>'
         )
     pts = " ".join(
-        f"{(40 if i % 2 == 0 else 33) * math.cos(math.pi * i / 12):.1f},{(40 if i % 2 == 0 else 33) * math.sin(math.pi * i / 12):.1f}"
-        for i in range(24)
+        f"{(50 if i % 2 == 0 else 42) * math.cos(math.pi * i / 8):.1f},{(50 if i % 2 == 0 else 42) * math.sin(math.pi * i / 8):.1f}"
+        for i in range(16)
     )
-    body = f"""<rect width="900" height="330" rx="24" fill="url(#bg)"/>
+    body = f"""<style>
+@keyframes badge-float {{ 0%, 100% {{ transform: translateY(0); }} 50% {{ transform: translateY(-5px); }} }}
+.badge-motion {{ transform-box: fill-box; transform-origin: center; animation: badge-float 2.8s ease-in-out infinite; }}
+@media (prefers-reduced-motion: reduce) {{ .badge-motion {{ animation: none; }} }}
+</style>
+<rect width="900" height="330" rx="24" fill="url(#bg)"/>
 <rect x="10" y="10" width="880" height="310" rx="18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 7"/>
-<text x="44" y="104" font-size="66" font-weight="700" fill="#fff" letter-spacing="2">KHUSHI</text>
+<text x="44" y="104" font-family="'Segoe Script','Brush Script MT','URW Chancery L',cursive" font-size="62" font-weight="700" fill="#fff">Khushi</text>
 <text x="46" y="148" font-size="30" fill="#fff" letter-spacing="9">CHANDAK</text>
-<text x="46" y="184" font-size="15" fill="#fff" opacity=".92">Computer Engineering Student | AI/ML</text>
-<text x="46" y="266" font-size="12" fill="#fff" opacity=".9">Full-stack | Web3</text>
-<text x="46" y="290" font-size="12" fill="#fff" opacity=".9">Open to software engineering roles</text>
-<g transform="translate(280 248)"><polygon points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"/>
-<text y="-10" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">OPEN TO</text>
-<text y="2" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">SOFTWARE</text>
-<text y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">AI/ML</text></g>
+<text x="46" y="176" font-size="15" fill="#fff" opacity=".92">Computer Engineering Student | AI/ML</text>
+<text x="46" y="276" font-size="12" fill="#fff" opacity=".9">Full-stack | Web3</text>
+<text x="46" y="300" font-size="12" fill="#fff" opacity=".9">Open to software engineering roles</text>
+<g transform="translate(262 238)"><g class="badge-motion"><polygon points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"/>
+<text y="-7" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">OPEN TO</text>
+<text y="9" text-anchor="middle" font-size="8.5" font-weight="700" fill="#{PINK}">SOFTWARE + AI/ML</text></g></g>
 <rect x="330" y="24" width="546" height="282" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>
-<text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">TOP LANGUAGES BY CODE</text>
+<text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">CORE TECHNOLOGIES</text>
 {pills}
 <line x1="354" y1="176" x2="852" y2="176" stroke="#{SOFT}" stroke-width="2" stroke-dasharray="2 6"/>
 {sx}
