@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="130" viewBox="0 0 420 130" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
+<defs><clipPath id="r"><rect x="16" y="17" width="96" height="96" rx="12"/></clipPath></defs>
+<style>.b{transform-box:fill-box;transform-origin:bottom;animation:eq 1s ease-in-out infinite}@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}</style><rect x="1" y="1" width="418" height="128" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
+<rect x="16" y="17" width="96" height="96" rx="12" fill="#FFC1E3"/><ellipse cx="55" cy="80" rx="9" ry="7" fill="#E0218A"/><rect x="62" y="48" width="4" height="32" fill="#E0218A"/><path d="M66 48 q14 4 12 18 q-4 -8 -12 -9 z" fill="#E0218A"/>
+<text x="130" y="36" font-size="11" font-weight="700" letter-spacing="2" fill="#E0218A">SPOTIFY</text>
+<text x="130" y="64" font-size="18" font-weight="700" fill="#8A1F5C">Not connected yet</text>
+<text x="130" y="86" font-size="14" fill="#B24C85">Add the three Spotify secrets</text>
+<text x="130" y="110" font-size="12" fill="#B24C85"></text>
+</svg>

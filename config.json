@@ -1,0 +1,189 @@
+{
+  "user": "KhushiChandak04",
+  "name": "Khushi Chandak",
+  "leetcode": "Khushiii04",
+  "spotify_profile": "https://open.spotify.com/user/31e2afkmqhkc26rms6bepusvhs6m",
+  "fallback": {
+    "commits": 0,
+    "contributions_year": 0,
+    "repos": 0,
+    "stars": 0,
+    "prs": 0,
+    "followers": 0,
+    "leetcode": 350,
+    "languages": [
+      [
+        "Python",
+        5
+      ],
+      [
+        "TypeScript",
+        4
+      ],
+      [
+        "JavaScript",
+        3
+      ],
+      [
+        "Solidity",
+        2
+      ]
+    ],
+    "lang_count": 4,
+    "calendar": []
+  },
+  "wins": [
+    {
+      "event": "Tata STRIVE Code Odyssey 5.0",
+      "result": "1st prize",
+      "detail": "ObliGOT, a partnership command center built in 30 hours",
+      "podium": true
+    },
+    {
+      "event": "Technogenesis 2K26 (IET KJSIT)",
+      "result": "Special Winner",
+      "detail": "Aquaculture Intelligence Platform, explainable AI for aquaculture",
+      "podium": true
+    },
+    {
+      "event": "KODE (IET) hackathon",
+      "result": "2nd Runner-Up",
+      "detail": "UnderDog, a guardrail layer for AI agents",
+      "podium": true
+    },
+    {
+      "event": "Women Who Master Hackathon 2026",
+      "result": "Zonal winner",
+      "detail": "",
+      "podium": true
+    },
+    {
+      "event": "Somaiya Star Student award",
+      "result": "Top 3 finalist",
+      "detail": "",
+      "podium": false
+    }
+  ],
+  "projects": [
+    {
+      "name": "ObliGOT",
+      "repo": "ObliGOT-Tata-Strive",
+      "award": "1st prize, Code Odyssey 5.0",
+      "blurb": "Partnership management tool that shows what needs attention, why, and what to do next. Rules engine with about 20 deadline checks, MOU PDFs read page by page, AI suggestions grounded in the partner's own data.",
+      "stack": [
+        "React",
+        "TypeScript",
+        "FastAPI",
+        "Firestore",
+        "Groq"
+      ]
+    },
+    {
+      "name": "Aquaculture Intelligence Platform",
+      "repo": null,
+      "award": "Special Winner, Technogenesis 2K26",
+      "blurb": "Explainable AI for aquaculture productivity, sustainability and genomic-aware decisions, with SHAP explanations on gradient-boosted models.",
+      "stack": [
+        "Python",
+        "LightGBM",
+        "XGBoost",
+        "TensorFlow",
+        "SHAP",
+        "Streamlit"
+      ]
+    },
+    {
+      "name": "UnderDog",
+      "repo": "Guardrail-Security-Layer",
+      "award": "2nd Runner-Up, KODE",
+      "blurb": "Security layer for GenAI systems that controls model risk before and after inference, with policy-driven guardrails for LLM behaviour.",
+      "stack": [
+        "AI safety",
+        "LLM systems",
+        "Backend"
+      ]
+    },
+    {
+      "name": "RADAR",
+      "repo": "Ad-Campaign-Engine",
+      "award": "",
+      "blurb": "Campaign planning platform where teams simulate strategies, compare outcomes and export decision-ready reports.",
+      "stack": [
+        "Full stack",
+        "Data modeling",
+        "Analytics"
+      ]
+    },
+    {
+      "name": "Heirloom",
+      "repo": "Heirloom",
+      "award": "",
+      "blurb": "Digital inheritance DApp with beneficiary allocation, executor verification, configurable timelocks and automated on-chain distribution.",
+      "stack": [
+        "Solidity",
+        "React",
+        "Ethereum Sepolia",
+        "Alchemy",
+        "Truffle"
+      ]
+    },
+    {
+      "name": "Namma Flow",
+      "repo": "Project-Namma-Flow",
+      "award": "",
+      "blurb": "AI urban transit assistant with real-time route discovery and commuter-focused insights, serverless on AWS.",
+      "stack": [
+        "React",
+        "Leaflet",
+        "AWS Lambda",
+        "Bedrock",
+        "DynamoDB"
+      ]
+    },
+    {
+      "name": "DiaLog",
+      "repo": null,
+      "award": "Co-authored research paper",
+      "blurb": "ML-based dietary intelligence system for safer food decisions, with NLP food input and personalised recommendations.",
+      "stack": [
+        "FastAPI",
+        "React",
+        "Python",
+        "ML"
+      ]
+    },
+    {
+      "name": "VibeCheck",
+      "repo": null,
+      "award": "",
+      "blurb": "Computer vision system that pulls behavioural and engagement insights out of video with real-time attention and pose detection.",
+      "stack": [
+        "OpenCV",
+        "Python",
+        "MediaPipe"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "key": "portfolio",
+      "label": "Portfolio",
+      "sub": "khushichandak04.vercel.app"
+    },
+    {
+      "key": "leetcode",
+      "label": "LeetCode",
+      "sub": "@Khushiii04"
+    },
+    {
+      "key": "linkedin",
+      "label": "LinkedIn",
+      "sub": "Let's connect"
+    },
+    {
+      "key": "email",
+      "label": "Email",
+      "sub": "Say hello"
+    }
+  ]
+}

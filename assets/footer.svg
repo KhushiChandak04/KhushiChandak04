@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="90" viewBox="0 0 900 90" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF9ACF"/><stop offset="1" stop-color="#E0218A"/></linearGradient></defs>
+<rect width="900" height="90" fill="url(#g)"/>
+<path d="M-300 40 q75 -22 150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 V90 H-300 Z" fill="#fff" fill-opacity="0.25"><animateTransform attributeName="transform" type="translate" from="0 0" to="300 0" dur="8s" repeatCount="indefinite"/></path><path d="M-300 58 q75 -18 150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 V90 H-300 Z" fill="#fff" fill-opacity="0.3"><animateTransform attributeName="transform" type="translate" from="300 0" to="0 0" dur="5s" repeatCount="indefinite"/></path>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="226" viewBox="0 0 900 226" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
+<defs></defs>
+<rect x="1" y="1" width="898" height="224" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
+<text x="24" y="38" font-size="18" font-weight="700" fill="#E0218A">Contribution graph, past year</text>
+<style>.c{animation:pop .45s ease-out backwards}@keyframes pop{from{opacity:0;transform:scale(.4)}}.c{transform-box:fill-box;transform-origin:center}</style><text x="6" y="99.0" font-size="9" fill="#B24C85">Mon</text><text x="6" y="131.0" font-size="9" fill="#B24C85">Wed</text><text x="6" y="163.0" font-size="9" fill="#B24C85">Fri</text><text x="450" y="130" text-anchor="middle" font-size="14" fill="#B24C85">Waiting for the first sync with GitHub.</text><text x="700" y="207" text-anchor="end" font-size="11" fill="#B24C85">Less</text><rect x="738" y="196" width="13" height="13" rx="3" fill="#FFE0F0"/><rect x="756" y="196" width="13" height="13" rx="3" fill="#FFC1E3"/><rect x="774" y="196" width="13" height="13" rx="3" fill="#FF9ACF"/><rect x="792" y="196" width="13" height="13" rx="3" fill="#FF4FA3"/><rect x="810" y="196" width="13" height="13" rx="3" fill="#E0218A"/><text x="836" y="207" font-size="11" fill="#B24C85">More</text>
+</svg>
