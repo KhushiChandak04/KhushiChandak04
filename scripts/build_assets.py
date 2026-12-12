@@ -475,9 +475,14 @@ def build_toolbox():
 
 # ------------------------------------------------------------------ trophies
 TROPHIES = [
-    ("Repository stars", "stars", [1, 10, 50, 200]),
+    ("Commits", "commits", [50, 200, 500, 1500]),
+    ("Stars earned", "stars", [1, 10, 50, 200]),
+    ("Repositories", "repos", [5, 15, 30, 60]),
     ("Pull requests", "prs", [1, 10, 30, 100]),
-    ("GitHub followers", "followers", [1, 10, 50, 200]),
+    ("Followers", "followers", [1, 10, 50, 200]),
+    ("LeetCode solved", "leetcode", [50, 150, 300, 500]),
+    ("Languages", "lang_count", [2, 4, 6, 8]),
+    ("Hackathon podiums", "podiums", [1, 2, 4, 6]),
 ]
 TIERS = [("Getting Started", "FFD6EC"), ("Growing", "FFB6DD"), ("Established", "FF69B4"), ("Advanced", "E0218A"), ("Distinguished", "C2185B")]
 
@@ -497,7 +502,7 @@ def build_trophies(d):
         v = int(d.get(key) or 0)
         level = sum(1 for t in th if v >= t)
         tier, color = TIERS[level]
-        tx, ty = 116 + i * 230, 0
+        tx, ty = (i % 4) * 230, (i // 4) * 150
         if level < 4:
             lo, hi = (th[level - 1] if level else 0), th[level]
             frac, note = max(0.0, min(1.0, (v - lo) / (hi - lo))), f"next tier at {hi:,}"
@@ -512,7 +517,7 @@ def build_trophies(d):
             f'<rect x="18" y="112" width="174" height="8" rx="4" fill="#{SOFT}"/>'
             f'<rect x="18" y="112" width="{174 * frac:.1f}" height="8" rx="4" fill="#{PINK}"/></g>\n'
         )
-    write("trophies.svg", svg(900, 150, tiles))
+    write("trophies.svg", svg(900, 296, tiles))
 
 
 # ------------------------------------------------------------------ activity, graph, languages
