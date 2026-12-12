@@ -23,11 +23,13 @@ The first push already shows starter cards, so nothing looks broken.
 
 Repo **Settings > Actions > General > Workflow permissions**: pick **Read and write permissions**, then Save.
 
-## 3. Run it once
+## 3. Automatic refresh
 
-Repo **Actions** tab > **Refresh profile** > **Run workflow**. In about a minute your real commits, streaks, trophies,
-contribution graph, projects and recent repos replace the starter numbers. After that it refreshes itself every 30 minutes.
-Hard refresh your profile (Ctrl+Shift+R) to see it.
+After pushing to `main`, the workflow refreshes the profile automatically every 15 minutes and on each push to this
+profile repository. No manual run is needed. To populate it immediately instead of waiting for the next scheduled run,
+Repo **Actions** tab > **Refresh profile** > **Run workflow**. Hard refresh your profile (Ctrl+Shift+R) to see updates.
+GitHub activity in other repositories is detected by the 15-minute schedule, not instantly. GitHub may delay scheduled
+runs, so this is automatic polling rather than a real-time update.
 
 ## Spotify (optional, one-time)
 
@@ -47,13 +49,14 @@ Commit and contribution counts then include private work.
 
 ## Make it yours
 
-Edit `config.json` (projects, wins, links, LeetCode username). Push, and the workflow redraws everything.
-Set a project's `repo` field to get live stars and update dates on its card.
+Edit `config.json` (projects, wins, links, LeetCode username). Push, and the workflow redraws everything. New repos are
+automatically included in the live metrics and recent-repository card; add one to `projects` to feature it, or to
+`wins` to list an award. Featured project cards refresh their stars, forks and last-push date automatically.
 
 ## Numbers show 0 or look wrong?
 
-The starter cards in the zip carry placeholder numbers. Real data arrives only after **Refresh profile** runs successfully.
-Open Actions > Refresh profile > the latest run > "Redraw the cards in assets/" and read the log:
+The starter cards in the zip carry placeholder numbers. Real data arrives after the next scheduled, push-triggered, or
+manually dispatched run. Open Actions > Refresh profile > the latest run > "Redraw the cards in assets/" and read the log:
 
 - `GitHub data: ok` and a `Numbers used:` line with your real counts means it worked. Hard refresh your profile.
 - `GraphQL route failed` is fine if the REST route then says `ok`. It is a fallback.
@@ -66,7 +69,7 @@ Open Actions > Refresh profile > the latest run > "Redraw the cards in assets/" 
 | Problem | Fix |
 |---|---|
 | Workflow fails with 403 or "permission denied" | Redo step 2, Read and write permissions. |
-| Numbers still show starter values | Run **Refresh profile** once from the Actions tab. |
+| Numbers still show starter values | Check the latest **Refresh profile** run; manually dispatch it only to avoid waiting for the schedule. |
 | Spotify says "Not connected yet" | Add the three secrets, rerun the workflow. |
 | Spotify says "Taking a quick break" | Spotify hiccup. The next run fixes it. |
 | Counts look low | Add `PROFILE_TOKEN`. GitHub hides private work from the default token. |

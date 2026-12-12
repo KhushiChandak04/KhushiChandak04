@@ -8,6 +8,7 @@
     "contributions_year": 0,
     "repos": 0,
     "stars": 0,
+    "forks": null,
     "prs": 0,
     "followers": 0,
     "leetcode": 0,
@@ -80,87 +81,99 @@
     },
     {
       "name": "Aquaculture Intelligence Platform",
-      "repo": null,
+      "repo": "Aquaculture-MajorProject",
       "award": "Special Winner, Technogenesis 2K26",
-      "blurb": "Explainable AI for aquaculture productivity, sustainability and genomic-aware decisions, with SHAP explanations on gradient-boosted models.",
+      "blurb": "Aquaculture analytics platform for productivity and disease-pressure modelling, sustainability classification, genomic feature analysis and SHAP explainability.",
       "stack": [
         "Python",
-        "LightGBM",
-        "XGBoost",
+        "Pandas",
+        "scikit-learn",
         "TensorFlow",
-        "SHAP",
-        "Streamlit"
+        "Streamlit",
+        "SHAP"
       ]
     },
     {
       "name": "UnderDog",
       "repo": "Guardrail-Security-Layer",
       "award": "2nd Runner-Up, KODE",
-      "blurb": "Security layer for GenAI systems that controls model risk before and after inference, with policy-driven guardrails for LLM behaviour.",
+      "blurb": "Bidirectional GenAI security middleware that evaluates requests before model inference and checks outputs before delivery.",
       "stack": [
-        "AI safety",
-        "LLM systems",
-        "Backend"
+        "Python",
+        "FastAPI",
+        "React",
+        "Firebase",
+        "Groq"
       ]
     },
     {
       "name": "RADAR",
       "repo": "Ad-Campaign-Engine",
       "award": "",
-      "blurb": "Campaign planning platform where teams simulate strategies, compare outcomes and export decision-ready reports.",
+      "blurb": "Advertising campaign planning platform for forecasting, comparing strategies and exporting decision-ready reports.",
       "stack": [
-        "Full stack",
-        "Data modeling",
-        "Analytics"
+        "React",
+        "TypeScript",
+        "FastAPI",
+        "Firebase",
+        "Gemini API",
+        "Recharts"
       ]
     },
     {
       "name": "Heirloom",
-      "repo": "Heirloom",
+      "repo": "Digital-Inheritance-Management-DApp",
       "award": "",
-      "blurb": "Digital inheritance DApp with beneficiary allocation, executor verification, configurable timelocks and automated on-chain distribution.",
+      "blurb": "Academic digital-inheritance DApp with beneficiary allocations, executor-controlled initiation, owner cancellation and a configurable timelock before on-chain distribution.",
       "stack": [
-        "Solidity",
-        "React",
+        "Solidity 0.8.20",
         "Ethereum Sepolia",
-        "Alchemy",
-        "Truffle"
+        "Truffle",
+        "HTML/CSS/JavaScript",
+        "MetaMask",
+        "ethers.js"
       ]
     },
     {
       "name": "Namma Flow",
       "repo": "Project-Namma-Flow",
       "award": "",
-      "blurb": "AI urban transit assistant with real-time route discovery and commuter-focused insights, serverless on AWS.",
+      "blurb": "Software-only Progressive Web App concept for Bangalore that explores distributing urban travel load. Prototype routes and congestion are simulated; it does not integrate live transit or traffic feeds.",
       "stack": [
         "React",
+        "Vite",
+        "Tailwind CSS",
         "Leaflet",
-        "AWS Lambda",
-        "Bedrock",
-        "DynamoDB"
+        "OpenStreetMap",
+        "Open-Meteo",
+        "OSRM"
       ]
     },
     {
       "name": "DiaLog",
-      "repo": null,
+      "repo": "DiaLog",
       "award": "Co-authored research paper",
-      "blurb": "ML-based dietary intelligence system for safer food decisions, with NLP food input and personalised recommendations.",
+      "blurb": "Smart diabetes meal-analysis app that applies machine learning to food choices and provides personalized nutrition guidance and safety insights.",
       "stack": [
-        "FastAPI",
         "React",
-        "Python",
-        "ML"
+        "Tailwind CSS",
+        "FastAPI",
+        "scikit-learn",
+        "Firebase"
       ]
     },
     {
-      "name": "VibeCheck",
-      "repo": null,
+      "name": "CodeQuest",
+      "repo": "CodeQuest",
       "award": "",
-      "blurb": "Computer vision system that pulls behavioural and engagement insights out of video with real-time attention and pose detection.",
+      "blurb": "Video-based classroom engagement analytics that count students, estimate attentiveness from pose and body-language cues, and display per-second engagement metrics.",
       "stack": [
-        "OpenCV",
         "Python",
-        "MediaPipe"
+        "FastAPI",
+        "React",
+        "Node.js",
+        "MongoDB",
+        "Tailwind CSS"
       ]
     }
   ],

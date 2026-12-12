@@ -35,8 +35,8 @@ OUT = os.environ.get("DIST_DIR", os.path.join(ROOT, "assets"))
 PINK, HOT, SOFT, BLUSH, DEEP, MID = "E0218A", "FF69B4", "FFC1E3", "FFF0F8", "8A1F5C", "B24C85"
 FONT = "'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif"
 SHADES = ["E0218A", "FF4FA3", "C2185B", "FF69B4", "FF9ACF", "FFB6DD"]
-BANNERS = {"toolbox": "Toolbox", "trophies": "Trophy shelf", "activity": "Activity", "wins": "Wins so far",
-           "projects": "Projects", "recent": "Fresh off the keyboard"}
+BANNERS = {"toolbox": "Technical Skills", "trophies": "Additional GitHub Metrics", "activity": "GitHub Activity",
+           "wins": "Awards & Recognition", "projects": "Selected Projects", "recent": "Other Recent Repositories"}
 REQUIRED = (["header.svg", "footer.svg", "about.svg", "box.svg", "toolbox.svg", "trophies.svg", "activity.svg", "graph.svg",
              "langs.svg", "wins.svg", "recent.svg", "spotify.svg"]
             + [f"h-{k}.svg" for k in BANNERS]
@@ -147,9 +147,10 @@ query($login:String!){
     followers{totalCount}
     pullRequests{totalCount}
     contributionsCollection{contributionYears contributionCalendar{totalContributions weeks{contributionDays{contributionCount date weekday}}}}
+    publicRepositories:repositories(ownerAffiliations:OWNER,privacy:PUBLIC,first:1){totalCount}
     repositories(ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,first:100){
       totalCount
-      nodes{stargazerCount languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
+      nodes{stargazerCount forkCount languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}
     }
   }
 }"""
@@ -167,8 +168,9 @@ def fetch_github_graphql():
         "followers": u["followers"]["totalCount"],
         "prs": u["pullRequests"]["totalCount"],
         "contributions_year": u["contributionsCollection"]["contributionCalendar"]["totalContributions"],
-        "repos": u["repositories"]["totalCount"],
+        "repos": u["publicRepositories"]["totalCount"],
         "stars": sum(r["stargazerCount"] for r in repos),
+        "forks": sum(r["forkCount"] for r in repos),
         "languages": [list(kv) for kv in top[:8]],
         "lang_count": len(langs),
         "calendar": [
@@ -226,6 +228,7 @@ def fetch_github_rest():
     out = {
         "followers": u["followers"], "repos": u["public_repos"],
         "stars": sum(r["stargazers_count"] for r in own),
+        "forks": sum(r["forks_count"] for r in own),
         "languages": [list(kv) for kv in top[:8]], "lang_count": len(langs),
     }
     prs = safe("pull request count", lambda: rest(f"/search/issues?q=author:{USER}+type:pr&per_page=1")["total_count"])
@@ -251,7 +254,12 @@ def fetch_github():
 
 def fetch_recent():
     repos = rest(f"/users/{USER}/repos?sort=pushed&per_page=30&type=owner")
-    picked = [r for r in repos if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()][:5]
+    selected = {p["repo"].casefold() for p in CFG["projects"] if p.get("repo")}
+    picked = [
+        r for r in repos
+        if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()
+        and r["name"].casefold() not in selected
+    ][:5]
     return {"recent": [{"name": r["name"], "desc": r["description"] or "", "lang": r["language"] or "", "pushed": r["pushed_at"][:10]} for r in picked]}
 
 
@@ -262,7 +270,12 @@ def fetch_projects_meta():
             continue
         try:
             m = rest(f"/repos/{USER}/{p['repo']}")
-            out[p["repo"]] = {"stars": m["stargazers_count"], "lang": m.get("language") or "", "pushed": m["pushed_at"][:10]}
+            out[p["repo"]] = {
+                "stars": m["stargazers_count"],
+                "forks": m["forks_count"],
+                "lang": m.get("language") or "",
+                "pushed": m["pushed_at"][:10],
+            }
         except Exception as exc:  # noqa: BLE001
             print(f"::warning::repo {p['repo']} not readable: {exc}")
     return {"project_meta": out}
@@ -371,11 +384,8 @@ def build_tiles():
 
 def build_about():
     a = CFG["about"]
-    lines = "".join(
-        f'<text x="450" y="{84 + i * 24}" text-anchor="middle" font-size="14" fill="#{DEEP}">{esc(t)}</text>' for i, t in enumerate(a["lines"])
-    )
-    inner = f'<text x="450" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#{PINK}">{esc(a["tagline"])}</text>{lines}'
-    write("about.svg", plain_card(900, 84 + len(a["lines"]) * 24 + 16, inner))
+    inner = f'<text x="450" y="58" text-anchor="middle" font-size="19" font-style="italic" font-weight="700" fill="#{PINK}">&quot;{esc(a["tagline"])}&quot;</text>'
+    write("about.svg", plain_card(900, 100, inner))
 
 
 # ------------------------------------------------------------------ collector's box
@@ -389,32 +399,45 @@ def build_box(d):
         _, p = pill(x, y, n, SHADES[i % 4], w)
         pills += p
         x += w + 8
-    stats = [(d["commits"] or d["contributions_year"], "commits"), (d["repos"], "public repos"), (d["leetcode"], "LeetCode solves")]
-    sx = "".join(
-        f'<text x="{354 + i * 172}" y="214" font-size="34" font-weight="700" fill="#{PINK}">{int(v):,}</text>'
-        f'<text x="{354 + i * 172}" y="236" font-size="12" fill="#{MID}">{esc(label)}</text>'
-        for i, (v, label) in enumerate(stats)
-    )
+    stats = [
+        (d["commits"], "commits") if d.get("commits") else (d["contributions_year"], "contributions, past year"),
+        (d["repos"], "public repositories"),
+        (d["stars"], "stars earned"),
+    ]
+    if d.get("forks") is not None:
+        stats.append((d["forks"], "forks received"))
+    stats.extend([(d["prs"], "pull requests"), (d["followers"], "followers"), (d["leetcode"], "LeetCode solved")])
+    stat_step, sx = 124.5, ""
+    for i, (value, label) in enumerate(stats):
+        row, col = divmod(i, 4)
+        row_count = min(4, len(stats) - row * 4)
+        x = 354 + (498 - row_count * stat_step) / 2 + col * stat_step
+        value_y, label_y = (207, 225) if row == 0 else (255, 273)
+        sx += (
+            f'<text x="{x:.1f}" y="{value_y}" font-size="26" font-weight="700" fill="#{PINK}">{int(value):,}</text>'
+            f'<text x="{x:.1f}" y="{label_y}" font-size="10" fill="#{MID}">{esc(label)}</text>'
+        )
     pts = " ".join(
-        f"{(52 if i % 2 == 0 else 42) * math.cos(math.pi * i / 12):.1f},{(52 if i % 2 == 0 else 42) * math.sin(math.pi * i / 12):.1f}"
+        f"{(40 if i % 2 == 0 else 33) * math.cos(math.pi * i / 12):.1f},{(40 if i % 2 == 0 else 33) * math.sin(math.pi * i / 12):.1f}"
         for i in range(24)
     )
     body = f"""<rect width="900" height="330" rx="24" fill="url(#bg)"/>
 <rect x="10" y="10" width="880" height="310" rx="18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 7"/>
 <text x="44" y="104" font-size="66" font-weight="700" fill="#fff" letter-spacing="2">KHUSHI</text>
 <text x="46" y="148" font-size="30" fill="#fff" letter-spacing="9">CHANDAK</text>
-<text x="46" y="184" font-size="15" fill="#fff" opacity=".92">Computer Engineer, Career Edition</text>
-<text x="46" y="272" font-size="12" fill="#fff" opacity=".9">Batteries not included.</text>
-<text x="46" y="290" font-size="12" fill="#fff" opacity=".9">Coffee required.</text>
-<g transform="translate(262 246)"><polygon points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="24s" repeatCount="indefinite"/></polygon>
-<text y="-4" text-anchor="middle" font-size="11" font-weight="700" fill="#{PINK}">OPEN TO</text>
-<text y="11" text-anchor="middle" font-size="11" font-weight="700" fill="#{PINK}">SDE + AI/ML</text></g>
+<text x="46" y="184" font-size="15" fill="#fff" opacity=".92">Computer Engineering Student | AI/ML</text>
+<text x="46" y="266" font-size="12" fill="#fff" opacity=".9">Full-stack | Web3</text>
+<text x="46" y="290" font-size="12" fill="#fff" opacity=".9">Open to software engineering roles</text>
+<g transform="translate(280 248)"><polygon points="{pts}" fill="#fff" stroke="#{SOFT}" stroke-width="2"/>
+<text y="-10" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">OPEN TO</text>
+<text y="2" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">SOFTWARE</text>
+<text y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#{PINK}">AI/ML</text></g>
 <rect x="330" y="24" width="546" height="282" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>
-<text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">ACCESSORIES INCLUDED</text>
+<text x="354" y="58" font-size="12" font-weight="700" letter-spacing="3" fill="#{PINK}">TOP LANGUAGES BY CODE</text>
 {pills}
 <line x1="354" y1="176" x2="852" y2="176" stroke="#{SOFT}" stroke-width="2" stroke-dasharray="2 6"/>
 {sx}
-<text x="354" y="288" font-size="12" font-style="italic" fill="#{MID}">Fine print: built to survive production.</text>"""
+"""
     defs = f'<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF69B4"/><stop offset="1" stop-color="#{PINK}"/></linearGradient>'
     write("box.svg", svg(900, 330, body, defs))
 
@@ -440,12 +463,11 @@ def build_toolbox():
 
 # ------------------------------------------------------------------ trophies
 TROPHIES = [
-    ("Commits", "commits", [50, 200, 500, 1500]), ("Stars earned", "stars", [1, 10, 50, 200]),
-    ("Repositories", "repos", [5, 15, 30, 60]), ("Pull requests", "prs", [1, 10, 30, 100]),
-    ("Followers", "followers", [1, 10, 50, 200]), ("LeetCode solved", "leetcode", [50, 150, 300, 500]),
-    ("Languages", "lang_count", [2, 4, 6, 8]), ("Hackathon podiums", "podiums", [1, 2, 4, 6]),
+    ("Repository stars", "stars", [1, 10, 50, 200]),
+    ("Pull requests", "prs", [1, 10, 30, 100]),
+    ("GitHub followers", "followers", [1, 10, 50, 200]),
 ]
-TIERS = [("Warming up", "FFD6EC"), ("Blush", "FFB6DD"), ("Rose", "FF69B4"), ("Fuchsia", "E0218A"), ("Diamond", "C2185B")]
+TIERS = [("Getting Started", "FFD6EC"), ("Growing", "FFB6DD"), ("Established", "FF69B4"), ("Advanced", "E0218A"), ("Distinguished", "C2185B")]
 
 
 def cup(x, y, color):
@@ -463,7 +485,7 @@ def build_trophies(d):
         v = int(d.get(key) or 0)
         level = sum(1 for t in th if v >= t)
         tier, color = TIERS[level]
-        tx, ty = (i % 4) * 230, (i // 4) * 150
+        tx, ty = 116 + i * 230, 0
         if level < 4:
             lo, hi = (th[level - 1] if level else 0), th[level]
             frac, note = max(0.0, min(1.0, (v - lo) / (hi - lo))), f"next tier at {hi:,}"
@@ -478,7 +500,7 @@ def build_trophies(d):
             f'<rect x="18" y="112" width="174" height="8" rx="4" fill="#{SOFT}"/>'
             f'<rect x="18" y="112" width="{174 * frac:.1f}" height="8" rx="4" fill="#{PINK}"/></g>\n'
         )
-    write("trophies.svg", svg(900, 296, tiles))
+    write("trophies.svg", svg(900, 150, tiles))
 
 
 # ------------------------------------------------------------------ activity, graph, languages
@@ -607,11 +629,22 @@ def build_projects(d):
             lines = lines[:4]
             lines[-1] = trunc(lines[-1] + " ...", 56)
         inner = f'<text x="24" y="40" font-size="19" font-weight="700" fill="#{PINK}">{esc(trunc(p["name"], 36))}</text>'
-        if p.get("award"):
-            _, ap = pill(24, 54, trunc(p["award"], 46), HOT, h=22, size=11)
+        award = p.get("award", "")
+        normalized_award = re.sub(r"[^a-z0-9]+", " ", award.lower()).strip()
+        award_tokens = set(normalized_award.split())
+        award_already_listed = bool(award_tokens) and any(
+            award_tokens.issubset(
+                set(re.sub(r"[^a-z0-9]+", " ", f'{w["result"]} {w["event"]}'.lower()).split())
+            )
+            for w in CFG["wins"]
+        )
+        show_award = bool(award and not award_already_listed)
+        if show_award:
+            _, ap = pill(24, 54, trunc(award, 46), HOT, h=22, size=11)
             inner += ap
-        inner += "".join(f'<text x="24" y="{108 + j * 18}" font-size="13" fill="#{DEEP}">{esc(t)}</text>' for j, t in enumerate(lines))
-        x, y = 24, 188
+        text_y = 108 if show_award else 78
+        inner += "".join(f'<text x="24" y="{text_y + j * 18}" font-size="13" fill="#{DEEP}">{esc(t)}</text>' for j, t in enumerate(lines))
+        x, y = 24, 188 if show_award else 158
         for k, tag in enumerate(p["stack"]):
             w = int(len(tag) * 7.0 + 20)
             if x + w > 416:
@@ -623,7 +656,12 @@ def build_projects(d):
             x += w + 6
         m = meta.get(p.get("repo") or "")
         if m:
-            bits = [f"{m['stars']} stars"] + ([m["lang"]] if m.get("lang") else []) + ["updated " + pretty(m["pushed"])]
+            bits = [f"{m['stars']} stars"]
+            if m.get("forks") is not None:
+                bits.append(f"{m['forks']} forks")
+            if m.get("lang"):
+                bits.append(m["lang"])
+            bits.append("updated " + pretty(m["pushed"]))
             inner += f'<text x="24" y="250" font-size="11" fill="#{MID}">{esc("   |   ".join(bits))}</text>'
         elif not p.get("repo"):
             inner += f'<text x="24" y="250" font-size="11" fill="#{MID}">Repo link coming soon</text>'
@@ -631,9 +669,10 @@ def build_projects(d):
 
 
 def build_recent(d):
-    rows = d.get("recent") or []
+    selected = {p["repo"].casefold() for p in CFG["projects"] if p.get("repo")}
+    rows = [r for r in d.get("recent", []) if r.get("name", "").casefold() not in selected]
     if not rows:
-        inner = f'<text x="450" y="60" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
+        inner = f'<text x="450" y="60" text-anchor="middle" font-size="14" fill="#{MID}">No other recent repositories found.</text>'
         write("recent.svg", plain_card(900, 100, inner))
         return
     inner, y = "", 24
@@ -736,7 +775,7 @@ def main():
     data["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     with open(os.path.join(OUT, "data.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
-    print("Numbers used:", {k: data.get(k) for k in ("commits", "contributions_year", "repos", "stars", "prs", "followers", "leetcode", "lang_count")})
+    print("Numbers used:", {k: data.get(k) for k in ("commits", "contributions_year", "repos", "stars", "forks", "prs", "followers", "leetcode", "lang_count")})
 
     for label, fn, arg in [
         ("header", build_header, None), ("footer", build_footer, None), ("banners", build_banners, None),
