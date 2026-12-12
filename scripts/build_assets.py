@@ -615,12 +615,17 @@ def build_langs(d):
 
 # ------------------------------------------------------------------ wins, projects, recent
 def build_wins():
+    badge_widths = [
+        pill(24, 0, w["result"], PINK if w.get("podium") else HOT, h=30, size=13)[0]
+        for w in CFG["wins"]
+    ]
+    event_x = max(200, 24 + max(badge_widths, default=0) + 28)
     rows, y = "", 24
     for i, w in enumerate(CFG["wins"]):
-        pw, p = pill(24, y, w["result"], PINK if w.get("podium") else HOT, h=30, size=13)
+        _, p = pill(24, y, w["result"], PINK if w.get("podium") else HOT, h=30, size=13)
         rows += (
-            p + f'<text x="{24 + pw + 16}" y="{y + 14}" font-size="15" font-weight="700" fill="#{DEEP}">{esc(w["event"])}</text>'
-            + (f'<text x="{24 + pw + 16}" y="{y + 32}" font-size="12" fill="#{MID}">{esc(trunc(w["detail"], 90))}</text>' if w.get("detail") else "")
+            p + f'<text x="{event_x}" y="{y + 14}" font-size="15" font-weight="700" fill="#{DEEP}">{esc(w["event"])}</text>'
+            + (f'<text x="{event_x}" y="{y + 32}" font-size="12" fill="#{MID}">{esc(trunc(w["detail"], 90))}</text>' if w.get("detail") else "")
         )
         y += 54
         if i < len(CFG["wins"]) - 1:
