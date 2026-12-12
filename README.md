@@ -18,6 +18,11 @@
 </div>
 
 <div align="center">
+  <img src="assets/h-trophies.svg" width="100%" alt="Additional GitHub metrics">
+  <img src="assets/trophies.svg" width="100%" alt="Dynamic repository stars, pull requests, followers, and progress toward each achievement tier">
+</div>
+
+<div align="center">
   <img src="assets/h-wins.svg" width="100%" alt="Awards and recognition">
   <img src="assets/wins.svg" width="100%" alt="Awards: Tata STRIVE Code Odyssey 5.0 first prize, Technogenesis 2K26 Special Winner, KODE second runner-up, Women Who Master zonal winner and Somaiya Star Student top-three finalist">
 </div>
