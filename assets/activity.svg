@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="264" viewBox="0 0 900 264" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="234" viewBox="0 0 900 234" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
 <defs></defs>
-<rect x="1" y="1" width="898" height="262" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
-<text x="24" y="38" font-size="18" font-weight="700" fill="#E0218A">Shipping log</text>
-<text x="28" y="92" font-size="38" font-weight="700" fill="#E0218A">0</text><text x="28" y="114" font-size="13" fill="#B24C85">contributions, past year</text><text x="318" y="92" font-size="38" font-weight="700" fill="#E0218A">0</text><text x="318" y="114" font-size="13" fill="#B24C85">day streak, current</text><text x="608" y="92" font-size="38" font-weight="700" fill="#E0218A">0</text><text x="608" y="114" font-size="13" fill="#B24C85">day streak, longest this year</text>
-<text x="450" y="190" text-anchor="middle" font-size="14" fill="#B24C85">Waiting for the first sync with GitHub.</text>
+<rect x="1" y="1" width="898" height="232" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
+<text x="28" y="62" font-size="38" font-weight="700" fill="#E0218A">0</text><text x="28" y="84" font-size="13" fill="#B24C85">contributions, past year</text><text x="318" y="62" font-size="38" font-weight="700" fill="#E0218A">0</text><text x="318" y="84" font-size="13" fill="#B24C85">day streak, current</text><text x="608" y="62" font-size="38" font-weight="700" fill="#E0218A">0</text><text x="608" y="84" font-size="13" fill="#B24C85">day streak, longest this year</text>
+<text x="450" y="160" text-anchor="middle" font-size="14" fill="#B24C85">Waiting for the first sync with GitHub.</text>
 </svg>

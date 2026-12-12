@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="100" viewBox="0 0 900 100" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
+<defs></defs>
+<rect x="1" y="1" width="898" height="98" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
+<text x="450" y="60" text-anchor="middle" font-size="14" fill="#B24C85">Waiting for the first sync with GitHub.</text>
+</svg>

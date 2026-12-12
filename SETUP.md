@@ -50,6 +50,17 @@ Commit and contribution counts then include private work.
 Edit `config.json` (projects, wins, links, LeetCode username). Push, and the workflow redraws everything.
 Set a project's `repo` field to get live stars and update dates on its card.
 
+## Numbers show 0 or look wrong?
+
+The starter cards in the zip carry placeholder numbers. Real data arrives only after **Refresh profile** runs successfully.
+Open Actions > Refresh profile > the latest run > "Redraw the cards in assets/" and read the log:
+
+- `GitHub data: ok` and a `Numbers used:` line with your real counts means it worked. Hard refresh your profile.
+- `GraphQL route failed` is fine if the REST route then says `ok`. It is a fallback.
+- `LeetCode profile unreachable` means LeetCode blocked the request. Set `"leetcode_repo"` in `config.json` to the name of
+  your LeetCode solutions repo and the count comes from the files in it (each problem counted once, so it is approximate).
+- A red "Commit only if something changed" step means workflow permissions are not Read and write (step 2).
+
 ## If something looks wrong
 
 | Problem | Fix |

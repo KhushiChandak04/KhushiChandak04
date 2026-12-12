@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220" viewBox="0 0 400 220" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
-<defs><clipPath id="c"><rect x="24" y="58" width="352" height="12" rx="6"/></clipPath></defs>
-<rect x="1" y="1" width="398" height="218" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
-<text x="24" y="38" font-size="18" font-weight="700" fill="#E0218A">Most used languages</text>
-<g clip-path="url(#c)"><rect x="24.0" y="58" width="125.7" height="12" fill="#E0218A"/><rect x="149.7" y="58" width="100.6" height="12" fill="#FF4FA3"/><rect x="250.3" y="58" width="75.4" height="12" fill="#C2185B"/><rect x="325.7" y="58" width="50.3" height="12" fill="#FF69B4"/></g>
-<circle cx="29" cy="99" r="5" fill="#E0218A"/><text x="42" y="104" font-size="13" fill="#8A1F5C">Python <tspan fill="#B24C85">35.7%</tspan></text>
-<circle cx="209" cy="99" r="5" fill="#FF4FA3"/><text x="222" y="104" font-size="13" fill="#8A1F5C">TypeScript <tspan fill="#B24C85">28.6%</tspan></text>
-<circle cx="29" cy="129" r="5" fill="#C2185B"/><text x="42" y="134" font-size="13" fill="#8A1F5C">JavaScript <tspan fill="#B24C85">21.4%</tspan></text>
-<circle cx="209" cy="129" r="5" fill="#FF69B4"/><text x="222" y="134" font-size="13" fill="#8A1F5C">Solidity <tspan fill="#B24C85">14.3%</tspan></text>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="156" viewBox="0 0 900 156" font-family="'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif">
+<defs><clipPath id="c"><rect x="26" y="52" width="848" height="14" rx="7"/></clipPath></defs>
+<rect x="1" y="1" width="898" height="154" rx="16" fill="#FFF0F8" stroke="#FFC1E3" stroke-width="2"/>
+<text x="26" y="34" font-size="14" font-weight="700" fill="#8A1F5C">Most used languages on GitHub</text><g clip-path="url(#c)"><rect x="26.0" y="52" width="302.9" height="14" fill="#E0218A"/><rect x="328.9" y="52" width="242.3" height="14" fill="#FF4FA3"/><rect x="571.1" y="52" width="181.7" height="14" fill="#C2185B"/><rect x="752.9" y="52" width="121.1" height="14" fill="#FF69B4"/></g><circle cx="31" cy="93" r="5" fill="#E0218A"/><text x="44" y="98" font-size="13" fill="#8A1F5C">Python <tspan fill="#B24C85">35.7%</tspan></text><circle cx="316" cy="93" r="5" fill="#FF4FA3"/><text x="329" y="98" font-size="13" fill="#8A1F5C">TypeScript <tspan fill="#B24C85">28.6%</tspan></text><circle cx="601" cy="93" r="5" fill="#C2185B"/><text x="614" y="98" font-size="13" fill="#8A1F5C">JavaScript <tspan fill="#B24C85">21.4%</tspan></text><circle cx="31" cy="121" r="5" fill="#FF69B4"/><text x="44" y="126" font-size="13" fill="#8A1F5C">Solidity <tspan fill="#B24C85">14.3%</tspan></text>
 </svg>

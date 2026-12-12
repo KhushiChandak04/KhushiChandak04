@@ -1,0 +1,3 @@
+After pasting, delete these old files from your repo's assets/ folder (the new design no longer uses them):
+  assets/stack.svg
+  assets/stats.svg

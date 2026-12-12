@@ -10,7 +10,7 @@
     "stars": 0,
     "prs": 0,
     "followers": 0,
-    "leetcode": 350,
+    "leetcode": 0,
     "languages": [
       [
         "Python",
@@ -185,5 +185,98 @@
       "label": "Email",
       "sub": "Say hello"
     }
-  ]
+  ],
+  "leetcode_repo": "",
+  "about": {
+    "tagline": "I build systems that think, react, and occasionally behave better than humans.",
+    "lines": [
+      "Final-year Computer Engineering student at K.J. Somaiya Institute of Technology, Mumbai.",
+      "Honours in Data Science. ML, full-stack apps and blockchain, built to survive real users."
+    ]
+  },
+  "toolbox": {
+    "Languages": [
+      "Python",
+      "Java",
+      "C",
+      "C++",
+      "JavaScript",
+      "TypeScript",
+      "Solidity",
+      "PHP"
+    ],
+    "Frontend": [
+      "React",
+      "Next.js",
+      "HTML5",
+      "CSS3",
+      "Tailwind",
+      "Bootstrap",
+      "Vite",
+      "Streamlit",
+      "Leaflet"
+    ],
+    "Backend": [
+      "Node.js",
+      "Express",
+      "FastAPI",
+      "Django"
+    ],
+    "AI / ML": [
+      "PyTorch",
+      "TensorFlow",
+      "scikit-learn",
+      "XGBoost",
+      "LightGBM",
+      "SHAP",
+      "Hugging Face",
+      "Transformers",
+      "ChromaDB",
+      "LLM systems",
+      "Groq"
+    ],
+    "Computer vision": [
+      "OpenCV",
+      "MediaPipe",
+      "YOLOv8"
+    ],
+    "Web3": [
+      "Ethereum",
+      "Sepolia",
+      "Hardhat",
+      "Truffle",
+      "Ganache",
+      "Ethers.js",
+      "MetaMask",
+      "IPFS",
+      "Alchemy"
+    ],
+    "Databases": [
+      "MongoDB",
+      "MySQL",
+      "Firebase",
+      "Firestore",
+      "Supabase",
+      "DynamoDB"
+    ],
+    "Cloud and deploy": [
+      "AWS",
+      "Lambda",
+      "Bedrock",
+      "API Gateway",
+      "GCP",
+      "Vercel",
+      "Netlify",
+      "Render"
+    ],
+    "Tools": [
+      "Git",
+      "GitHub",
+      "Power BI",
+      "Figma"
+    ],
+    "Mobile": [
+      "Flutter"
+    ]
+  }
 }

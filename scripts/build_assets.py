@@ -1,22 +1,24 @@
-"""Draws every image the profile README uses. Standard library only.
+"""Draws every card the profile README shows. Standard library only.
 
-Design rules that keep the README from breaking:
+Rules that keep the README from breaking:
   * Each step runs on its own. One failure never stops the others.
-  * Images live in assets/ inside the repo and are only overwritten when a step succeeds.
-  * Numbers fall back to the last good data.json, then to config.json.
-  * A final check confirms every required file exists and is valid SVG.
+  * Cards live in assets/ inside the repo and are only replaced when a step succeeds.
+  * Numbers fall back to the last good assets/data.json, then to config.json.
+  * GitHub data has two routes (GraphQL, then REST plus the public contribution page).
+  * A final check confirms every required card exists and is valid SVG.
 """
 import base64
 import json
 import math
 import os
-import shutil
+import re
 import sys
+import textwrap
 import traceback
 import urllib.parse
 import urllib.request
 import xml.dom.minidom
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date as _date
 from html import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,13 +30,18 @@ GH_TOKEN = os.environ.get("GH_TOKEN", "")
 SP_ID = os.environ.get("SPOTIFY_CLIENT_ID", "")
 SP_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
 SP_REFRESH = os.environ.get("SPOTIFY_REFRESH_TOKEN", "")
-OUT = os.environ.get("DIST_DIR", "assets")
+OUT = os.environ.get("DIST_DIR", os.path.join(ROOT, "assets"))
 
 PINK, HOT, SOFT, BLUSH, DEEP, MID = "E0218A", "FF69B4", "FFC1E3", "FFF0F8", "8A1F5C", "B24C85"
 FONT = "'Trebuchet MS','Segoe UI',Helvetica,Arial,sans-serif"
 SHADES = ["E0218A", "FF4FA3", "C2185B", "FF69B4", "FF9ACF", "FFB6DD"]
-REQUIRED = ["header.svg", "footer.svg", "box.svg", "trophies.svg", "stack.svg", "langs.svg", "spotify.svg",
-            "activity.svg", "graph.svg"] + [f"tile-{l['key']}.svg" for l in CFG["links"]]
+BANNERS = {"toolbox": "Toolbox", "trophies": "Trophy shelf", "activity": "Activity", "wins": "Wins so far",
+           "projects": "Projects", "recent": "Fresh off the keyboard"}
+REQUIRED = (["header.svg", "footer.svg", "about.svg", "box.svg", "toolbox.svg", "trophies.svg", "activity.svg", "graph.svg",
+             "langs.svg", "wins.svg", "recent.svg", "spotify.svg"]
+            + [f"h-{k}.svg" for k in BANNERS]
+            + [f"tile-{l['key']}.svg" for l in CFG["links"]]
+            + [f"project-{i + 1}.svg" for i in range(len(CFG["projects"]))])
 
 
 # ------------------------------------------------------------------ helpers
@@ -49,7 +56,7 @@ def trunc(s, n):
 
 def write(name, content):
     os.makedirs(OUT, exist_ok=True)
-    xml.dom.minidom.parseString(content.encode("utf-8"))  # refuse to save anything that is not valid SVG
+    xml.dom.minidom.parseString(content.encode("utf-8"))  # never save anything that is not valid SVG
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         f.write(content)
 
@@ -77,7 +84,43 @@ def request_json(req, timeout=30):
         return r.status, (json.loads(raw) if raw else None)
 
 
-# ------------------------------------------------------------------ data
+def rest(path):
+    req = urllib.request.Request(
+        "https://api.github.com" + path,
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "profile-readme-builder"},
+    )
+    if GH_TOKEN:
+        req.add_header("Authorization", f"Bearer {GH_TOKEN}")
+    return request_json(req)[1]
+
+
+def card(w, h, title, inner, defs=""):
+    body = (
+        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>\n'
+        + (f'<text x="24" y="38" font-size="18" font-weight="700" fill="#{PINK}">{esc(title)}</text>\n' if title else "")
+        + inner
+    )
+    return svg(w, h, body, defs)
+
+
+def plain_card(w, h, inner, defs=""):
+    return card(w, h, "", inner, defs)
+
+
+def pill(x, y, label, color, w=None, h=28, size=13):
+    w = w or int(len(label) * (size * 0.65) + 30)
+    return w, (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="#{color}"/>'
+        f'<text x="{x + w / 2}" y="{y + h / 2 + size * 0.36:.1f}" text-anchor="middle" font-size="{size}" '
+        f'font-weight="600" fill="#fff">{esc(label)}</text>'
+    )
+
+
+def pretty(iso):
+    return datetime.strptime(iso[:10], "%Y-%m-%d").strftime("%d %b %Y")
+
+
+# ------------------------------------------------------------------ data: GitHub
 def load_json(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -90,7 +133,7 @@ def gql(query, variables=None):
     req = urllib.request.Request(
         "https://api.github.com/graphql",
         data=json.dumps({"query": query, "variables": variables or {}}).encode(),
-        headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json", "User-Agent": "profile-readme-builder"},
     )
     _, payload = request_json(req)
     if not payload or not payload.get("data"):
@@ -112,7 +155,7 @@ query($login:String!){
 }"""
 
 
-def fetch_github():
+def fetch_github_graphql():
     u = gql(Q_MAIN, {"login": USER})["user"]
     repos = u["repositories"]["nodes"]
     langs = {}
@@ -128,12 +171,12 @@ def fetch_github():
         "stars": sum(r["stargazerCount"] for r in repos),
         "languages": [list(kv) for kv in top[:8]],
         "lang_count": len(langs),
+        "calendar": [
+            [day["date"], day["contributionCount"], day["weekday"]]
+            for week in u["contributionsCollection"]["contributionCalendar"]["weeks"]
+            for day in week["contributionDays"]
+        ],
     }
-    out["calendar"] = [
-        [day["date"], day["contributionCount"], day["weekday"]]
-        for week in u["contributionsCollection"]["contributionCalendar"]["weeks"]
-        for day in week["contributionDays"]
-    ]
     years = sorted(u["contributionsCollection"].get("contributionYears") or [])[-8:]
     if years:
         parts = []
@@ -141,33 +184,134 @@ def fetch_github():
             start = f"{y}-01-01T00:00:00Z"
             arg = f'from:"{start}"' if y == years[-1] else f'from:"{start}", to:"{y}-12-31T23:59:59Z"'
             parts.append(f"y{y}: contributionsCollection({arg}){{totalCommitContributions}}")
-        q = "query($login:String!){user(login:$login){" + " ".join(parts) + "}}"
-        res = safe("commit totals", lambda: gql(q, {"login": USER})["user"])
+        res = safe("commit totals", lambda: gql("query($login:String!){user(login:$login){" + " ".join(parts) + "}}", {"login": USER})["user"])
         if res:
             out["commits"] = sum(v["totalCommitContributions"] for v in res.values())
     return out
 
 
-def fetch_leetcode():
-    name = CFG.get("leetcode")
-    if not name:
-        return {}
+def fetch_calendar_html():
+    """Public contribution page, no login needed. Used when GraphQL is unavailable."""
+    req = urllib.request.Request(f"https://github.com/users/{USER}/contributions", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        page = r.read().decode("utf-8", "replace")
+    tips = dict(re.findall(r'<tool-tip[^>]*\bfor="([^"]+)"[^>]*>\s*(No|\d+)\s+contribution', page))
+    days = []
+    for tag in re.findall(r"<td[^>]*data-date=\"[^\"]+\"[^>]*>", page):
+        d = re.search(r'data-date="([^"]+)"', tag).group(1)
+        ident = (re.search(r'\bid="([^"]+)"', tag) or [None, ""])[1]
+        level = int((re.search(r'data-level="(\d)"', tag) or [None, "0"])[1])
+        raw = tips.get(ident)
+        count = (0 if raw == "No" else int(raw)) if raw is not None else level
+        weekday = (_date.fromisoformat(d).weekday() + 1) % 7
+        days.append([d, count, weekday])
+    days.sort()
+    if not days:
+        raise RuntimeError("no contribution days found on the public page")
+    return days[-371:]
+
+
+def fetch_github_rest():
+    u = rest(f"/users/{USER}")
+    repos = rest(f"/users/{USER}/repos?per_page=100&type=owner")
+    own = [r for r in repos if not r["fork"]]
+    langs = {}
+    for r in own[:40]:
+        try:
+            for k, v in rest(f"/repos/{USER}/{r['name']}/languages").items():
+                langs[k] = langs.get(k, 0) + v
+        except Exception:  # noqa: BLE001
+            pass
+    top = sorted(langs.items(), key=lambda kv: kv[1], reverse=True)
+    out = {
+        "followers": u["followers"], "repos": u["public_repos"],
+        "stars": sum(r["stargazers_count"] for r in own),
+        "languages": [list(kv) for kv in top[:8]], "lang_count": len(langs),
+    }
+    prs = safe("pull request count", lambda: rest(f"/search/issues?q=author:{USER}+type:pr&per_page=1")["total_count"])
+    if prs is not None:
+        out["prs"] = prs
+    commits = safe("commit count", lambda: rest(f"/search/commits?q=author:{USER}&per_page=1")["total_count"])
+    if commits is not None:
+        out["commits"] = commits
+    cal = safe("public contribution page", fetch_calendar_html)
+    if cal:
+        out["calendar"] = cal
+        out["contributions_year"] = sum(c for _, c, _ in cal[-365:])
+    return out
+
+
+def fetch_github():
+    try:
+        return fetch_github_graphql()
+    except Exception as exc:  # noqa: BLE001
+        print(f"::warning::GraphQL route failed ({exc}). Trying the REST route.")
+        return fetch_github_rest()
+
+
+def fetch_recent():
+    repos = rest(f"/users/{USER}/repos?sort=pushed&per_page=30&type=owner")
+    picked = [r for r in repos if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()][:5]
+    return {"recent": [{"name": r["name"], "desc": r["description"] or "", "lang": r["language"] or "", "pushed": r["pushed_at"][:10]} for r in picked]}
+
+
+def fetch_projects_meta():
+    out = {}
+    for p in CFG["projects"]:
+        if not p.get("repo"):
+            continue
+        try:
+            m = rest(f"/repos/{USER}/{p['repo']}")
+            out[p["repo"]] = {"stars": m["stargazers_count"], "lang": m.get("language") or "", "pushed": m["pushed_at"][:10]}
+        except Exception as exc:  # noqa: BLE001
+            print(f"::warning::repo {p['repo']} not readable: {exc}")
+    return {"project_meta": out}
+
+
+# ------------------------------------------------------------------ data: LeetCode
+def leetcode_profile(name):
     body = json.dumps({
         "query": "query($u:String!){matchedUser(username:$u){submitStatsGlobal{acSubmissionNum{difficulty count}}}}",
         "variables": {"u": name},
     }).encode()
     req = urllib.request.Request(
         "https://leetcode.com/graphql", data=body,
-        headers={"Content-Type": "application/json", "Referer": "https://leetcode.com", "User-Agent": "Mozilla/5.0"},
+        headers={"Content-Type": "application/json", "Referer": f"https://leetcode.com/u/{name}/", "Origin": "https://leetcode.com",
+                 "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"},
     )
     _, payload = request_json(req)
     for item in payload["data"]["matchedUser"]["submitStatsGlobal"]["acSubmissionNum"]:
         if item["difficulty"] == "All":
-            return {"leetcode": int(item["count"])}
+            return int(item["count"])
+    raise RuntimeError("no 'All' total in the LeetCode response")
+
+
+def leetcode_repo_count(repo):
+    tree = rest(f"/repos/{USER}/{repo}/git/trees/HEAD?recursive=1")["tree"]
+    exts = (".py", ".cpp", ".c", ".java", ".js", ".ts", ".go", ".rs", ".kt", ".cs", ".swift", ".rb", ".sql")
+    stems = set()
+    for node in tree:
+        path = node["path"].lower()
+        if node["type"] == "blob" and path.endswith(exts) and "node_modules" not in path:
+            stem = re.sub(r"[^a-z0-9]", "", os.path.splitext(os.path.basename(path))[0])
+            if stem:
+                stems.add(stem)
+    return len(stems)
+
+
+def fetch_leetcode():
+    name, repo = CFG.get("leetcode"), CFG.get("leetcode_repo")
+    if name:
+        try:
+            return {"leetcode": leetcode_profile(name)}
+        except Exception as exc:  # noqa: BLE001
+            print(f"::warning::LeetCode profile unreachable ({exc})")
+    if repo:
+        return {"leetcode": leetcode_repo_count(repo)}
     return {}
 
 
-# ------------------------------------------------------------------ header and footer
+# ------------------------------------------------------------------ header, footer, banners, tiles, about
 def wave(y, amp, dur, opacity, reverse=False, bottom=260):
     d = f"M-300 {y} q75 -{amp} 150 0" + " t150 0" * 9 + f" V{bottom} H-300 Z"
     frm, to = ("300", "0") if reverse else ("0", "300")
@@ -187,8 +331,7 @@ def build_header():
     )
     body = (
         '<rect width="900" height="260" fill="url(#g)"/>\n' + wave(205, 40, 9, 0.22) + wave(225, 30, 6, 0.30, True)
-        + f'\n<text x="450" y="105" text-anchor="middle" font-size="58" font-weight="700" fill="#fff" letter-spacing="1">'
-        f'{esc(CFG["name"])}</text>\n' + texts
+        + f'\n<text x="450" y="105" text-anchor="middle" font-size="58" font-weight="700" fill="#fff" letter-spacing="1">{esc(CFG["name"])}</text>\n' + texts
     )
     defs = f'<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9ACF"/><stop offset="1" stop-color="#{PINK}"/></linearGradient>'
     write("header.svg", svg(900, 260, body, defs))
@@ -200,15 +343,42 @@ def build_footer():
     write("footer.svg", svg(900, 90, body, defs))
 
 
-# ------------------------------------------------------------------ collector's box (the standout piece)
-def pill(x, y, label, color, w=None):
-    w = w or int(len(label) * 8.4 + 30)
-    return w, (
-        f'<rect x="{x}" y="{y}" width="{w}" height="28" rx="14" fill="#{color}"/>'
-        f'<text x="{x + w / 2}" y="{y + 19}" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">{esc(label)}</text>'
+def build_banners():
+    for key, title in BANNERS.items():
+        body = (
+            '<rect width="900" height="58" rx="29" fill="url(#b)"/>'
+            '<rect x="4" y="4" width="892" height="50" rx="25" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 7"/>'
+            f'<text x="38" y="38" font-size="24" font-weight="700" fill="#fff" letter-spacing="1">{esc(title)}</text>'
+            '<circle cx="852" cy="29" r="5" fill="#fff" opacity=".9"/><circle cx="834" cy="29" r="3.5" fill="#fff" opacity=".65"/>'
+            '<circle cx="819" cy="29" r="2.5" fill="#fff" opacity=".4"/>'
+        )
+        defs = f'<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#{PINK}"/><stop offset="1" stop-color="#FF9ACF"/></linearGradient>'
+        write(f"h-{key}.svg", svg(900, 58, body, defs))
+
+
+def build_tiles():
+    for i, link in enumerate(CFG["links"]):
+        x1, x2 = ("0", "1") if i % 2 == 0 else ("1", "0")
+        body = (
+            '<rect width="220" height="86" rx="43" fill="url(#t)"/>'
+            '<rect x="3" y="3" width="214" height="80" rx="40" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 6"/>'
+            f'<text x="110" y="40" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">{esc(link["label"])}</text>'
+            f'<text x="110" y="62" text-anchor="middle" font-size="11" fill="#fff" opacity=".92">{esc(trunc(link["sub"], 30))}</text>'
+        )
+        defs = f'<linearGradient id="t" x1="{x1}" y1="0" x2="{x2}" y2="1"><stop offset="0" stop-color="#FF69B4"/><stop offset="1" stop-color="#{PINK}"/></linearGradient>'
+        write(f"tile-{link['key']}.svg", svg(220, 86, body, defs))
+
+
+def build_about():
+    a = CFG["about"]
+    lines = "".join(
+        f'<text x="450" y="{84 + i * 24}" text-anchor="middle" font-size="14" fill="#{DEEP}">{esc(t)}</text>' for i, t in enumerate(a["lines"])
     )
+    inner = f'<text x="450" y="52" text-anchor="middle" font-size="20" font-weight="700" fill="#{PINK}">{esc(a["tagline"])}</text>{lines}'
+    write("about.svg", plain_card(900, 84 + len(a["lines"]) * 24 + 16, inner))
 
 
+# ------------------------------------------------------------------ collector's box
 def build_box(d):
     names = [n for n, _ in d["languages"][:6]] or ["Python", "TypeScript"]
     pills, x, y = "", 354, 76
@@ -220,13 +390,11 @@ def build_box(d):
         pills += p
         x += w + 8
     stats = [(d["commits"] or d["contributions_year"], "commits"), (d["repos"], "public repos"), (d["leetcode"], "LeetCode solves")]
-    sx = ""
-    for i, (val, label) in enumerate(stats):
-        cx = 354 + i * 172
-        sx += (
-            f'<text x="{cx}" y="214" font-size="34" font-weight="700" fill="#{PINK}">{int(val):,}</text>'
-            f'<text x="{cx}" y="236" font-size="12" fill="#{MID}">{esc(label)}</text>'
-        )
+    sx = "".join(
+        f'<text x="{354 + i * 172}" y="214" font-size="34" font-weight="700" fill="#{PINK}">{int(v):,}</text>'
+        f'<text x="{354 + i * 172}" y="236" font-size="12" fill="#{MID}">{esc(label)}</text>'
+        for i, (v, label) in enumerate(stats)
+    )
     pts = " ".join(
         f"{(52 if i % 2 == 0 else 42) * math.cos(math.pi * i / 12):.1f},{(52 if i % 2 == 0 else 42) * math.sin(math.pi * i / 12):.1f}"
         for i in range(24)
@@ -251,16 +419,31 @@ def build_box(d):
     write("box.svg", svg(900, 330, body, defs))
 
 
-# ------------------------------------------------------------------ trophy shelf
+# ------------------------------------------------------------------ toolbox
+def build_toolbox():
+    parts, y = [], 26
+    for gi, (label, items) in enumerate(CFG["toolbox"].items()):
+        x, row_y = 200, y
+        parts.append(f'<text x="26" y="{row_y + 19}" font-size="14" font-weight="700" fill="#{DEEP}">{esc(label)}</text>')
+        for i, name in enumerate(items):
+            w = int(len(name) * 8.0 + 28)
+            if x + w > 876:
+                x, row_y = 200, row_y + 36
+            _, p = pill(x, row_y, name, SHADES[(gi + i) % 4], w, h=28, size=13)
+            parts.append(p)
+            x += w + 8
+        y = row_y + 28 + 18
+        if gi < len(CFG["toolbox"]) - 1:
+            parts.append(f'<line x1="26" y1="{y - 9}" x2="874" y2="{y - 9}" stroke="#{SOFT}" stroke-width="1.5" stroke-dasharray="2 6"/>')
+    write("toolbox.svg", plain_card(900, y + 8, "\n".join(parts)))
+
+
+# ------------------------------------------------------------------ trophies
 TROPHIES = [
-    ("Commits", "commits", [50, 200, 500, 1500]),
-    ("Stars earned", "stars", [1, 10, 50, 200]),
-    ("Repositories", "repos", [5, 15, 30, 60]),
-    ("Pull requests", "prs", [1, 10, 30, 100]),
-    ("Followers", "followers", [1, 10, 50, 200]),
-    ("LeetCode solved", "leetcode", [50, 150, 300, 500]),
-    ("Languages", "lang_count", [2, 4, 6, 8]),
-    ("Hackathon podiums", "podiums", [1, 2, 4, 6]),
+    ("Commits", "commits", [50, 200, 500, 1500]), ("Stars earned", "stars", [1, 10, 50, 200]),
+    ("Repositories", "repos", [5, 15, 30, 60]), ("Pull requests", "prs", [1, 10, 30, 100]),
+    ("Followers", "followers", [1, 10, 50, 200]), ("LeetCode solved", "leetcode", [50, 150, 300, 500]),
+    ("Languages", "lang_count", [2, 4, 6, 8]), ("Hackathon podiums", "podiums", [1, 2, 4, 6]),
 ]
 TIERS = [("Warming up", "FFD6EC"), ("Blush", "FFB6DD"), ("Rose", "FF69B4"), ("Fuchsia", "E0218A"), ("Diamond", "C2185B")]
 
@@ -268,9 +451,9 @@ TIERS = [("Warming up", "FFD6EC"), ("Blush", "FFB6DD"), ("Rose", "FF69B4"), ("Fu
 def cup(x, y, color):
     return (
         f'<g transform="translate({x} {y}) scale(1.25)" fill="#{color}" stroke="#{MID}" stroke-opacity=".55" stroke-width="1.2">'
-        '<path d="M12 6 h16 v10 a8 8 0 0 1 -16 0 z"/>'
-        '<path d="M12 9 h-5 v3 a5 5 0 0 0 5 5" fill="none"/><path d="M28 9 h5 v3 a5 5 0 0 1 -5 5" fill="none"/>'
-        '<rect x="18" y="24" width="4" height="7"/><rect x="13" y="31" width="14" height="4" rx="2"/></g>'
+        '<path d="M12 6 h16 v10 a8 8 0 0 1 -16 0 z"/><path d="M12 9 h-5 v3 a5 5 0 0 0 5 5" fill="none"/>'
+        '<path d="M28 9 h5 v3 a5 5 0 0 1 -5 5" fill="none"/><rect x="18" y="24" width="4" height="7"/>'
+        '<rect x="13" y="31" width="14" height="4" rx="2"/></g>'
     )
 
 
@@ -283,15 +466,12 @@ def build_trophies(d):
         tx, ty = (i % 4) * 230, (i // 4) * 150
         if level < 4:
             lo, hi = (th[level - 1] if level else 0), th[level]
-            frac = max(0.0, min(1.0, (v - lo) / (hi - lo)))
-            note = f"next tier at {hi:,}"
+            frac, note = max(0.0, min(1.0, (v - lo) / (hi - lo))), f"next tier at {hi:,}"
         else:
             frac, note = 1.0, "top tier reached"
         tiles += (
-            f'<g transform="translate({tx} {ty})">'
-            f'<rect x="1" y="1" width="208" height="136" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>'
-            f'{cup(16, 18, color)}'
-            f'<text x="82" y="36" font-size="13" fill="#{DEEP}">{esc(title)}</text>'
+            f'<g transform="translate({tx} {ty})"><rect x="1" y="1" width="208" height="136" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>'
+            f'{cup(16, 18, color)}<text x="82" y="36" font-size="13" fill="#{DEEP}">{esc(title)}</text>'
             f'<text x="82" y="70" font-size="28" font-weight="700" fill="#{PINK}">{v:,}</text>'
             f'<text x="18" y="102" font-size="12" font-weight="700" fill="#{DEEP}">{esc(tier)}</text>'
             f'<text x="192" y="102" text-anchor="end" font-size="11" fill="#{MID}">{esc(note)}</text>'
@@ -301,41 +481,7 @@ def build_trophies(d):
     write("trophies.svg", svg(900, 296, tiles))
 
 
-# ------------------------------------------------------------------ stack, stats, languages
-STACK = {
-    "Languages": ["Python", "Java", "C++", "TypeScript", "JavaScript", "Solidity"],
-    "Web": ["React", "Next.js", "Tailwind", "Node.js", "Express", "FastAPI", "Django"],
-    "AI / ML and vision": ["PyTorch", "TensorFlow", "scikit-learn", "XGBoost", "LightGBM", "SHAP", "Hugging Face", "OpenCV", "MediaPipe"],
-    "Web3, data and cloud": ["Ethereum", "Hardhat", "Truffle", "MongoDB", "Firebase", "Supabase", "AWS", "GCP", "Vercel"],
-}
-
-
-def build_stack():
-    width, y, parts = 860, 22, []
-    for gi, (label, items) in enumerate(STACK.items()):
-        parts.append(f'<text x="20" y="{y + 14}" font-size="14" font-weight="700" fill="#{DEEP}">{esc(label)}</text>')
-        y += 24
-        x = 20
-        for i, name in enumerate(items):
-            w = int(len(name) * 8.4 + 30)
-            if x + w > width - 20:
-                x, y = 20, y + 38
-            _, p = pill(x, y, name, SHADES[(gi + i) % 4], w)
-            parts.append(p)
-            x += w + 8
-        y += 52
-    bg = f'<rect x="1" y="1" width="{width - 2}" height="{y - 6}" rx="18" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>'
-    write("stack.svg", svg(width, y + 6, bg + "\n".join(parts)))
-
-
-def card(w, h, title, inner, defs=""):
-    body = (
-        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="16" fill="#{BLUSH}" stroke="#{SOFT}" stroke-width="2"/>\n'
-        f'<text x="24" y="38" font-size="18" font-weight="700" fill="#{PINK}">{esc(title)}</text>\n{inner}'
-    )
-    return svg(w, h, body, defs)
-
-
+# ------------------------------------------------------------------ activity, graph, languages
 def streaks(cal):
     days = sorted(cal)
     longest = run = 0
@@ -343,7 +489,7 @@ def streaks(cal):
         run = run + 1 if count > 0 else 0
         longest = max(longest, run)
     i = len(days) - 1
-    if i >= 0 and days[i][1] == 0:  # today may not have a contribution yet
+    if i >= 0 and days[i][1] == 0:
         i -= 1
     current = 0
     while i >= 0 and days[i][1] > 0:
@@ -352,32 +498,18 @@ def streaks(cal):
     return current, longest
 
 
-def build_tiles():
-    for i, link in enumerate(CFG["links"]):
-        x1, x2 = ("0", "1") if i % 2 == 0 else ("1", "0")
-        body = (
-            '<rect width="220" height="86" rx="43" fill="url(#t)"/>'
-            f'<rect x="3" y="3" width="214" height="80" rx="40" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 6"/>'
-            f'<text x="110" y="40" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">{esc(link["label"])}</text>'
-            f'<text x="110" y="62" text-anchor="middle" font-size="11" fill="#fff" opacity=".92">{esc(trunc(link["sub"], 30))}</text>'
-        )
-        defs = (f'<linearGradient id="t" x1="{x1}" y1="0" x2="{x2}" y2="1"><stop offset="0" stop-color="#FF69B4"/>'
-                f'<stop offset="1" stop-color="#{PINK}"/></linearGradient>')
-        write(f"tile-{link['key']}.svg", svg(220, 86, body, defs))
-
-
 def build_activity(d):
     cal = d.get("calendar") or []
     cur, longest = streaks(cal) if cal else (0, 0)
     stats = [(d["contributions_year"], "contributions, past year"), (cur, "day streak, current"), (longest, "day streak, longest this year")]
-    top = ""
-    for i, (val, label) in enumerate(stats):
-        x = 28 + i * 290
-        top += (f'<text x="{x}" y="92" font-size="38" font-weight="700" fill="#{PINK}">{int(val):,}</text>'
-                f'<text x="{x}" y="114" font-size="13" fill="#{MID}">{esc(label)}</text>')
+    top = "".join(
+        f'<text x="{28 + i * 290}" y="62" font-size="38" font-weight="700" fill="#{PINK}">{int(v):,}</text>'
+        f'<text x="{28 + i * 290}" y="84" font-size="13" fill="#{MID}">{esc(label)}</text>'
+        for i, (v, label) in enumerate(stats)
+    )
     months = {}
-    for date, count, _ in cal:
-        months[date[:7]] = months.get(date[:7], 0) + count
+    for day, count, _ in cal:
+        months[day[:7]] = months.get(day[:7], 0) + count
     keys = sorted(months)[-12:]
     peak = max([months[k] for k in keys] + [1])
     bars = ""
@@ -385,12 +517,14 @@ def build_activity(d):
         h = 6 + 70 * months[k] / peak
         x = 34 + i * 70
         name = datetime.strptime(k + "-01", "%Y-%m-%d").strftime("%b")
-        bars += (f'<rect x="{x}" y="{226 - h:.1f}" width="42" height="{h:.1f}" rx="9" fill="#{PINK if months[k] == peak else HOT}" opacity="{0.55 + 0.45 * months[k] / peak:.2f}"/>'
-                 f'<text x="{x + 21}" y="{218 - h:.1f}" text-anchor="middle" font-size="11" fill="#{DEEP}">{months[k]}</text>'
-                 f'<text x="{x + 21}" y="246" text-anchor="middle" font-size="12" fill="#{MID}">{name}</text>')
+        bars += (
+            f'<rect x="{x}" y="{196 - h:.1f}" width="42" height="{h:.1f}" rx="9" fill="#{PINK if months[k] == peak else HOT}" opacity="{0.55 + 0.45 * months[k] / peak:.2f}"/>'
+            f'<text x="{x + 21}" y="{188 - h:.1f}" text-anchor="middle" font-size="11" fill="#{DEEP}">{months[k]}</text>'
+            f'<text x="{x + 21}" y="216" text-anchor="middle" font-size="12" fill="#{MID}">{name}</text>'
+        )
     if not keys:
-        bars = f'<text x="450" y="190" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
-    write("activity.svg", card(900, 264, "Shipping log", top + "\n" + bars).replace("<svg ", "<svg ", 1))
+        bars = f'<text x="450" y="160" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
+    write("activity.svg", plain_card(900, 234, top + "\n" + bars))
 
 
 LEVELS = ["FFE0F0", "FFC1E3", "FF9ACF", "FF4FA3", "E0218A"]
@@ -399,11 +533,11 @@ LEVELS = ["FFE0F0", "FFC1E3", "FF9ACF", "FF4FA3", "E0218A"]
 def build_graph(d):
     cal = d.get("calendar") or []
     weeks, week = [], []
-    for date, count, weekday in sorted(cal):
+    for day, count, weekday in sorted(cal):
         if weekday == 0 and week:
             weeks.append(week)
             week = []
-        week.append((date, count, weekday))
+        week.append((day, count, weekday))
     if week:
         weeks.append(week)
     n = max(len(weeks), 1)
@@ -415,40 +549,106 @@ def build_graph(d):
         x = 34 + wi * step
         month = w[0][0][:7]
         if month != last_month:
-            labels += f'<text x="{x:.1f}" y="62" font-size="11" fill="#{MID}">{datetime.strptime(month + "-01", "%Y-%m-%d").strftime("%b")}</text>'
+            labels += f'<text x="{x:.1f}" y="32" font-size="11" fill="#{MID}">{datetime.strptime(month + "-01", "%Y-%m-%d").strftime("%b")}</text>'
             last_month = month
-        for date, count, weekday in w:
+        for day, count, weekday in w:
             lvl = 0 if count == 0 else min(4, max(1, math.ceil(4 * count / peak)))
-            cells += (f'<rect class="c" x="{x:.1f}" y="{72 + weekday * step:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="3" '
-                      f'fill="#{LEVELS[lvl]}" style="animation-delay:{wi * 0.035:.2f}s"><title>{esc(date)}: {count}</title></rect>')
+            cells += (f'<rect class="c" x="{x:.1f}" y="{42 + weekday * step:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="3" '
+                      f'fill="#{LEVELS[lvl]}" style="animation-delay:{wi * 0.035:.2f}s"><title>{esc(day)}: {count}</title></rect>')
     if not cal:
-        cells = f'<text x="450" y="130" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
-    days = "".join(f'<text x="6" y="{72 + i * step + cell - 2:.1f}" font-size="9" fill="#{MID}">{n}</text>' for i, n in ((1, "Mon"), (3, "Wed"), (5, "Fri")))
-    legend = "".join(f'<rect x="{738 + i * 18}" y="196" width="13" height="13" rx="3" fill="#{c}"/>' for i, c in enumerate(LEVELS))
-    style = "<style>.c{animation:pop .45s ease-out backwards}@keyframes pop{from{opacity:0;transform:scale(.4)}}.c{transform-box:fill-box;transform-origin:center}</style>"
-    inner = (f'{style}{labels}{days}{cells}<text x="700" y="207" text-anchor="end" font-size="11" fill="#{MID}">Less</text>{legend}'
-             f'<text x="836" y="207" font-size="11" fill="#{MID}">More</text>')
-    write("graph.svg", card(900, 226, "Contribution graph, past year", inner))
+        cells = f'<text x="450" y="100" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
+    days = "".join(f'<text x="6" y="{42 + i * step + cell - 2:.1f}" font-size="9" fill="#{MID}">{nm}</text>' for i, nm in ((1, "Mon"), (3, "Wed"), (5, "Fri")))
+    legend = "".join(f'<rect x="{738 + i * 18}" y="166" width="13" height="13" rx="3" fill="#{c}"/>' for i, c in enumerate(LEVELS))
+    style = "<style>.c{transform-box:fill-box;transform-origin:center;animation:pop .45s ease-out backwards}@keyframes pop{from{opacity:0;transform:scale(.4)}}</style>"
+    inner = (f'{style}{labels}{days}{cells}<text x="700" y="177" text-anchor="end" font-size="11" fill="#{MID}">Less</text>{legend}'
+             f'<text x="836" y="177" font-size="11" fill="#{MID}">More</text>')
+    write("graph.svg", plain_card(900, 196, inner))
 
 
 def build_langs(d):
     top = [(n, s) for n, s in d["languages"][:6]] or [("Python", 1)]
     whole = sum(s for _, s in top) or 1
-    bars, x = "", 24.0
+    bars, x = "", 26.0
     for i, (_, size) in enumerate(top):
-        w = 352 * size / whole
-        bars += f'<rect x="{x:.1f}" y="58" width="{w:.1f}" height="12" fill="#{SHADES[i % 6]}"/>'
+        w = 848 * size / whole
+        bars += f'<rect x="{x:.1f}" y="52" width="{w:.1f}" height="14" fill="#{SHADES[i % 6]}"/>'
         x += w
-    inner = f'<g clip-path="url(#c)">{bars}</g>\n'
+    inner = f'<text x="26" y="34" font-size="14" font-weight="700" fill="#{DEEP}">Most used languages on GitHub</text><g clip-path="url(#c)">{bars}</g>'
     for i, (name, size) in enumerate(top):
-        lx, ly = 24 + (i % 2) * 180, 104 + (i // 2) * 30
+        lx, ly = 26 + (i % 3) * 285, 98 + (i // 3) * 28
         inner += (
             f'<circle cx="{lx + 5}" cy="{ly - 5}" r="5" fill="#{SHADES[i % 6]}"/>'
-            f'<text x="{lx + 18}" y="{ly}" font-size="13" fill="#{DEEP}">{esc(trunc(name, 14))} '
-            f'<tspan fill="#{MID}">{100 * size / whole:.1f}%</tspan></text>\n'
+            f'<text x="{lx + 18}" y="{ly}" font-size="13" fill="#{DEEP}">{esc(trunc(name, 16))} <tspan fill="#{MID}">{100 * size / whole:.1f}%</tspan></text>'
         )
-    defs = '<clipPath id="c"><rect x="24" y="58" width="352" height="12" rx="6"/></clipPath>'
-    write("langs.svg", card(400, 220, "Most used languages", inner, defs))
+    defs = '<clipPath id="c"><rect x="26" y="52" width="848" height="14" rx="7"/></clipPath>'
+    write("langs.svg", plain_card(900, 156, inner, defs))
+
+
+# ------------------------------------------------------------------ wins, projects, recent
+def build_wins():
+    rows, y = "", 24
+    for i, w in enumerate(CFG["wins"]):
+        pw, p = pill(24, y, w["result"], PINK if w.get("podium") else HOT, h=30, size=13)
+        rows += (
+            p + f'<text x="{24 + pw + 16}" y="{y + 14}" font-size="15" font-weight="700" fill="#{DEEP}">{esc(w["event"])}</text>'
+            + (f'<text x="{24 + pw + 16}" y="{y + 32}" font-size="12" fill="#{MID}">{esc(trunc(w["detail"], 90))}</text>' if w.get("detail") else "")
+        )
+        y += 54
+        if i < len(CFG["wins"]) - 1:
+            rows += f'<line x1="24" y1="{y - 10}" x2="876" y2="{y - 10}" stroke="#{SOFT}" stroke-width="1.5" stroke-dasharray="2 6"/>'
+    write("wins.svg", plain_card(900, y + 6, rows))
+
+
+def build_projects(d):
+    meta = d.get("project_meta") or {}
+    for i, p in enumerate(CFG["projects"]):
+        lines = textwrap.wrap(p["blurb"], 56, break_long_words=False)
+        if len(lines) > 4:
+            lines = lines[:4]
+            lines[-1] = trunc(lines[-1] + " ...", 56)
+        inner = f'<text x="24" y="40" font-size="19" font-weight="700" fill="#{PINK}">{esc(trunc(p["name"], 36))}</text>'
+        if p.get("award"):
+            _, ap = pill(24, 54, trunc(p["award"], 46), HOT, h=22, size=11)
+            inner += ap
+        inner += "".join(f'<text x="24" y="{108 + j * 18}" font-size="13" fill="#{DEEP}">{esc(t)}</text>' for j, t in enumerate(lines))
+        x, y = 24, 188
+        for k, tag in enumerate(p["stack"]):
+            w = int(len(tag) * 7.0 + 20)
+            if x + w > 416:
+                x, y = 24, y + 28
+            if y > 216:
+                break
+            _, tp = pill(x, y, tag, SHADES[k % 4], w, h=22, size=11)
+            inner += tp
+            x += w + 6
+        m = meta.get(p.get("repo") or "")
+        if m:
+            bits = [f"{m['stars']} stars"] + ([m["lang"]] if m.get("lang") else []) + ["updated " + pretty(m["pushed"])]
+            inner += f'<text x="24" y="250" font-size="11" fill="#{MID}">{esc("   |   ".join(bits))}</text>'
+        elif not p.get("repo"):
+            inner += f'<text x="24" y="250" font-size="11" fill="#{MID}">Repo link coming soon</text>'
+        write(f"project-{i + 1}.svg", plain_card(440, 262, inner))
+
+
+def build_recent(d):
+    rows = d.get("recent") or []
+    if not rows:
+        inner = f'<text x="450" y="60" text-anchor="middle" font-size="14" fill="#{MID}">Waiting for the first sync with GitHub.</text>'
+        write("recent.svg", plain_card(900, 100, inner))
+        return
+    inner, y = "", 24
+    for i, r in enumerate(rows):
+        inner += f'<text x="24" y="{y + 16}" font-size="15" font-weight="700" fill="#{PINK}">{esc(trunc(r["name"], 40))}</text>'
+        inner += f'<text x="24" y="{y + 36}" font-size="12" fill="#{DEEP}">{esc(trunc(r["desc"] or "No description yet", 84))}</text>'
+        inner += f'<text x="876" y="{y + 16}" text-anchor="end" font-size="12" fill="#{MID}">{esc(pretty(r["pushed"]))}</text>'
+        if r.get("lang"):
+            w = int(len(r["lang"]) * 7.4 + 24)
+            _, p = pill(876 - w, y + 24, r["lang"], SHADES[i % 4], w, h=22, size=11)
+            inner += p
+        y += 58
+        if i < len(rows) - 1:
+            inner += f'<line x1="24" y1="{y - 8}" x2="876" y2="{y - 8}" stroke="#{SOFT}" stroke-width="1.5" stroke-dasharray="2 6"/>'
+    write("recent.svg", plain_card(900, y + 4, inner))
 
 
 # ------------------------------------------------------------------ Spotify
@@ -507,8 +707,7 @@ def build_spotify():
         _, recent = sp_get(token, "/me/player/recently-played?limit=1")
         item = recent["items"][0]
         track, playing, when = item["track"], False, ago(item["played_at"])
-    cover = ""
-    imgs = track["album"]["images"]
+    cover, imgs = "", track["album"]["images"]
     if imgs:
         url = sorted(imgs, key=lambda i: abs((i.get("width") or 300) - 300))[0]["url"]
         with urllib.request.urlopen(url, timeout=30) as r:
@@ -522,41 +721,48 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     data = dict(CFG["fallback"])
     data.update(load_json(os.path.join(OUT, "data.json")))
-    for fresh in (safe("GitHub data", fetch_github), safe("LeetCode data", fetch_leetcode)):
+    for label, fn in (("GitHub data", fetch_github), ("LeetCode data", fetch_leetcode),
+                      ("recent repos", fetch_recent), ("project details", fetch_projects_meta)):
+        fresh = safe(label, fn)
         if fresh:
+            if "project_meta" in fresh:
+                fresh["project_meta"] = {**(data.get("project_meta") or {}), **fresh["project_meta"]}
             data.update(fresh)
-    data.setdefault("commits", 0)
+            print(f"{label}: ok")
+        else:
+            print(f"{label}: using last saved values")
     data["commits"] = data.get("commits") or 0
     data["podiums"] = sum(1 for w in CFG["wins"] if w.get("podium"))
     data["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     with open(os.path.join(OUT, "data.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+    print("Numbers used:", {k: data.get(k) for k in ("commits", "contributions_year", "repos", "stars", "prs", "followers", "leetcode", "lang_count")})
 
     for label, fn, arg in [
-        ("header", build_header, None), ("footer", build_footer, None), ("stack", build_stack, None),
-        ("box", build_box, data), ("trophies", build_trophies, data), ("tiles", build_tiles, None),
+        ("header", build_header, None), ("footer", build_footer, None), ("banners", build_banners, None),
+        ("tiles", build_tiles, None), ("about", build_about, None), ("toolbox", build_toolbox, None),
+        ("wins", build_wins, None), ("box", build_box, data), ("trophies", build_trophies, data),
         ("activity", build_activity, data), ("graph", build_graph, data), ("langs", build_langs, data),
+        ("projects", build_projects, data), ("recent", build_recent, data),
     ]:
         safe(label, fn, *([] if arg is None else [arg]))
 
-    had_spotify = os.path.exists(os.path.join(OUT, "spotify.svg"))
     ok = safe("spotify", build_spotify)
     if ok is None and not os.path.exists(os.path.join(OUT, "spotify.svg")):
         safe("spotify fallback", spotify_card, "SPOTIFY", "Taking a quick break", "Back on the next refresh", "")
-    elif ok is None and had_spotify:
+    elif ok is None:
         print("Spotify failed, keeping the previous card.")
 
     missing = []
     for name in REQUIRED:
-        path = os.path.join(OUT, name)
         try:
-            xml.dom.minidom.parse(path)
+            xml.dom.minidom.parse(os.path.join(OUT, name))
         except Exception:  # noqa: BLE001
             missing.append(name)
     if missing:
         print(f"::error::Missing or invalid images: {missing}")
         sys.exit(1)
-    print("All images ready.")
+    print("All cards ready.")
 
 
 if __name__ == "__main__":
