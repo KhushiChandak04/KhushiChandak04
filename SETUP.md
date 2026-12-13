@@ -25,10 +25,10 @@ Repo **Settings > Actions > General > Workflow permissions**: pick **Read and wr
 
 ## 3. Automatic refresh
 
-After pushing to `main`, the workflow refreshes the profile automatically every 15 minutes and on each push to this
+After pushing to `main`, the workflow refreshes the profile automatically every 5 minutes and on each push to this
 profile repository. No manual run is needed. To populate it immediately instead of waiting for the next scheduled run,
 Repo **Actions** tab > **Refresh profile** > **Run workflow**. Hard refresh your profile (Ctrl+Shift+R) to see updates.
-GitHub activity in other repositories is detected by the 15-minute schedule, not instantly. GitHub may delay scheduled
+GitHub activity in other repositories is detected by the 5-minute schedule, not instantly. GitHub may delay scheduled
 runs, so this is automatic polling rather than a real-time update.
 
 ## Spotify (optional, one-time)
